@@ -34,6 +34,11 @@ import { passwordCode } from '../_shared/auth-links.ts';
 
 const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
+// Students give a Gmail address: GUC mailboxes are often missed, and the strict
+// pattern also catches typos like ":name@…" that would never be delivered.
+const gmailRe = /^[a-z0-9][a-z0-9.+_-]*@gmail\.com$/;
+const gmailOnly = () => new HttpError(400, 'gmail_only', 'Use your Gmail address, like name@gmail.com, not your GUC email.');
+
 async function limit(key: string, max: number, windowSeconds: number) {
   const { data, error } = await admin.rpc('hit_rate_limit', { p_key: key, p_max: max, p_window_seconds: windowSeconds });
   if (error) throw fromDbError(error);
@@ -163,6 +168,20 @@ Deno.serve(handle(async (req) => {
       const email = str(body.email, 254).toLowerCase();
       await limit(`apply:${email}`, 20, 600);
       const teamIds = Array.isArray(body.team_ids) ? body.team_ids.map((t) => str(t, 64)).filter((t) => uuidRe.test(t)) : [];
+      // Applied earlier but never picked a time: carry on from there (older applications may have a GUC email).
+      const resume = async () => {
+        const { data: token, error } = await admin.rpc('resume_application', {
+          p_cycle_id: str(body.cycle_id, 64), p_email: email, p_phone: str(body.phone, 30),
+          p_guc_id: str((body.answers as Record<string, unknown> | undefined)?.guc_id, 20), p_team_choices: teamIds,
+        });
+        if (error) throw fromDbError(error);
+        return token as string | null;
+      };
+      if (!gmailRe.test(email)) {
+        const token = await resume();
+        if (token) return json({ ok: true, status_token: token });
+        throw gmailOnly();
+      }
       const { data, error } = await admin.rpc('submit_application', {
         p_cycle_id: str(body.cycle_id, 64),
         p_name: str(body.name, 120),
@@ -173,12 +192,7 @@ Deno.serve(handle(async (req) => {
         p_cv_path: str(body.cv_path, 200) || null,
       });
       if (error?.message === 'already_applied') {
-        // Applied earlier but never picked a time: carry on from there.
-        const gucId = str((body.answers as Record<string, unknown> | undefined)?.guc_id, 20);
-        const { data: token, error: resumeError } = await admin.rpc('resume_application', {
-          p_cycle_id: str(body.cycle_id, 64), p_email: email, p_phone: str(body.phone, 30), p_guc_id: gucId, p_team_choices: teamIds,
-        });
-        if (resumeError) throw fromDbError(resumeError);
+        const token = await resume();
         if (token) return json({ ok: true, status_token: token });
       }
       if (error) throw fromDbError(error);
@@ -254,6 +268,7 @@ Deno.serve(handle(async (req) => {
       requireConsent(body);
       await verifyTurnstile(str(body.turnstile_token, 2048), ip);
       const email = str(body.email, 254).toLowerCase();
+      if (!gmailRe.test(email)) throw gmailOnly();
       await limit(`orientation:${email}`, 20, 600);
       const teamIds = Array.isArray(body.team_ids) ? body.team_ids.map((t) => str(t, 64)).filter((t) => uuidRe.test(t)) : [];
       const name = str(body.name, 120);

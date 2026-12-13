@@ -1,7 +1,7 @@
 'use client';
 // Orientation before associates recruitment. Not an event: it never shows
 // with the events. GUC students pick one of the days and the team they're
-// most curious about; the GUC ID shows they're GUCians, any email works.
+// most curious about; the GUC ID shows they're GUCians, and a Gmail address is required.
 import { CalendarDays, Instagram, MapPin, Send, Users } from 'lucide-react';
 import { useState } from 'react';
 import { PageTitle, SectionHeading, TxLabel } from '@/components/Brand';
@@ -9,7 +9,7 @@ import { Turnstile } from '@/components/Turnstile';
 import { DataNotice } from '@/components/public/DataNotice';
 import { Button, Check2, Select, TextInput } from '@/components/ui';
 import { api } from '@/lib/api';
-import { EMAIL_RE, GUC_ID_RE, MAJORS, orientationApi, type OrientationDay } from '@/lib/api/orientation';
+import { GMAIL_RE, GUC_ID_RE, MAJORS, orientationApi, type OrientationDay } from '@/lib/api/orientation';
 import { INSTAGRAM_URL } from '@/lib/env';
 import { fmtDate, fmtTime } from '@/lib/format';
 import { TEAM_INFO, TEDX_FAQ } from '@/lib/orientation-content';
@@ -108,7 +108,7 @@ function SignupForm({ days, full, teams, divisions }: { days: OrientationDay[]; 
     if (f.name.trim().length < 2) err.name = 'Enter your full name.';
     if (!GUC_ID_RE.test(gucId)) err.gucId = 'Enter your GUC ID, like 58-12345.';
     if (!f.major) err.major = 'Pick your major.';
-    if (!EMAIL_RE.test(f.email.trim())) err.email = 'Enter an email you check, like name@gmail.com.';
+    if (!GMAIL_RE.test(f.email.trim())) err.email = 'Use your Gmail, like name@gmail.com, not your GUC email.';
     if (!f.team) err.team = 'Pick the team you’re most interested in.';
     if (!consent) err.consent = 'Tick the box to continue.';
     setErrors(err);
@@ -170,7 +170,7 @@ function SignupForm({ days, full, teams, divisions }: { days: OrientationDay[]; 
                 {MAJORS.map((g) => <optgroup key={g.faculty} label={g.faculty}>{g.majors.map((m) => <option key={m} value={m}>{m}</option>)}</optgroup>)}
               </Select>
             </div>
-            <TextInput label="Email" type="email" value={f.email} onChange={set('email')} autoComplete="email" placeholder="name@gmail.com" help="Any email you check. We send your confirmation here." error={errors.email} />
+            <TextInput label="Gmail" type="email" value={f.email} onChange={set('email')} autoComplete="email" placeholder="name@gmail.com" help="Use your Gmail, not your GUC email. We send your confirmation here." error={errors.email} />
           </fieldset>
 
           <fieldset className="grid gap-s3">

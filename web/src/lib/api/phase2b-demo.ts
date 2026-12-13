@@ -206,6 +206,7 @@ export const demoRecruitmentApi: RecruitmentApi = {
     if (!input.name.trim()) fail('invalid_name');
     const email = input.email.trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) fail('invalid_email');
+    if (!/^[a-z0-9][a-z0-9.+_-]*@gmail\.com$/.test(email)) fail('gmail_only');
     if (input.team_ids.length < 1 || input.team_ids.length > 2 || new Set(input.team_ids).size !== input.team_ids.length) fail('invalid_team_choices', 'Pick one or two different teams.');
     for (const t of input.team_ids) {
       const p = st.positions.find((x) => x.cycle_id === c!.id && x.team_id === t && x.is_open);

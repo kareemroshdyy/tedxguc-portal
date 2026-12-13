@@ -22,6 +22,7 @@ const messages: Record<string, string> = {
   event_not_open: 'Registration for this event is closed.',
   already_registered: 'This email already has a ticket. Use "Lost your ticket?" to get it again.',
   invalid_email: 'Enter a valid email address.',
+  gmail_only: 'Use your Gmail address, like name@gmail.com, not your GUC email.',
   invalid_major: 'Pick your major from the list.',
   invalid_name: 'Enter your name.',
   missing_field: 'Answer the required questions.',

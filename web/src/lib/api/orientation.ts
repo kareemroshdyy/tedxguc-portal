@@ -18,6 +18,7 @@ export type DayInput = Omit<OrientationDay, 'id'> & { id?: string };
 
 export const GUC_ID_RE = /^\d{1,3}-\d{3,6}$/;
 export const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+export const GMAIL_RE = /^[a-z0-9][a-z0-9.+_-]*@gmail\.com$/i;
 
 // GUC majors, grouped by faculty, for the sign-up dropdown.
 export const MAJORS: { faculty: string; majors: string[] }[] = [

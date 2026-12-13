@@ -42,7 +42,7 @@ export function ApplyForm({ cycle, positions, teams, full = [] }: { cycle: Cycle
     }
     if (!f.name.trim()) err.name = 'Enter your full name.';
     if (!/^\d{1,3}-\d{3,6}$/.test(f.gucId.trim())) err.gucId = 'Enter your GUC ID, like 49-12345.';
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.trim())) err.email = 'Enter a valid email address.';
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.trim())) err.email = 'Enter your Gmail, like name@gmail.com.';
     if (f.phone.replace(/\D/g, '').length < 10) err.phone = 'Enter your phone number.';
     if (!f.major) err.major = 'Pick your major.';
     if (!f.first) err.first = 'Pick the team you want most.';
@@ -60,6 +60,7 @@ export function ApplyForm({ cycle, positions, teams, full = [] }: { cycle: Cycle
       });
       setStatus(res.status_token); setStep('slot'); setBusy(false); window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (x) {
+      if ((x as { code?: string }).code === 'gmail_only') setErrors({ email: (x as Error).message });
       setToken(undefined); setCaptchaAttempt((n) => n + 1);
       toast('bad', "That didn't send.", (x as Error).message);
       setBusy(false);
@@ -93,7 +94,7 @@ export function ApplyForm({ cycle, positions, teams, full = [] }: { cycle: Cycle
           <option value="">Choose</option>
           {GUC_MAJORS.map((m) => <option key={m} value={m}>{m}</option>)}
         </Select>
-        <TextInput label="Email" type="email" value={f.email} onChange={set('email')} autoComplete="email" error={errors.email} help="Updates and your private status link come here." />
+        <TextInput label="Gmail" type="email" value={f.email} onChange={set('email')} autoComplete="email" placeholder="name@gmail.com" error={errors.email} help="Use your Gmail, not your GUC email. Your interview details come here." />
         <TextInput label="Phone / WhatsApp" type="tel" value={f.phone} onChange={set('phone')} autoComplete="tel" error={errors.phone} />
         <div className="sm:col-span-2">
           <Select label="What is your second team preference?" value={f.second} onChange={set('second')} error={errors.second}>
