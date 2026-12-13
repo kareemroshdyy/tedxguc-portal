@@ -103,6 +103,25 @@ export async function sendInterviewBooked(to: string, token: string, d: { name: 
   await send(to, `Your TEDxGUC interview: ${d.team}, ${d.when}`, mail.html, mail.text, [await qrAttachment(qrText, 'interview-qr.png')]);
 }
 
+// 12 hours before the interview (email-worker). The applicant's private link is
+// only stored as a hash, so this points to the QR in their booking email.
+export type InterviewReminder = { slot_id: string; name: string; email: string; team: string; starts_at: string; ends_at: string; location: string | null; place_changed: boolean };
+export async function sendInterviewReminder(r: InterviewReminder): Promise<boolean> {
+  const time = (iso: string) => cairo(iso, { hour: 'numeric', minute: '2-digit', hour12: true }).toLowerCase();
+  const day = cairo(r.starts_at, { weekday: 'long', day: 'numeric', month: 'long' });
+  const moved = r.place_changed && !!r.location;
+  const mail = layout({
+    kicker: 'TEDxGUC recruitment', title: moved ? 'Your interview has a new place' : 'Your interview is coming up',
+    preheader: `${day}, ${time(r.starts_at)}${r.location ? ` · ${r.location}` : ''}`, greeting: `Hi ${r.name.trim().split(' ')[0]},`,
+    intro: [...(moved ? [`The place has changed. Your interview is now at ${r.location}. Please ignore the place in your first email.`] : []),
+      `This is a reminder of your interview with ${r.team}. Your day and time are below.`],
+    details: [['Team', r.team], ['Day', day], ['Time', `${time(r.starts_at)} – ${time(r.ends_at)}`], ...(r.location ? [[moved ? 'New place' : 'Place', r.location] as [string, string]] : [])],
+    after: ['Please arrive 5 minutes early and show the QR code from your booking email.'],
+  });
+  return await send(r.email, moved ? `New place for your TEDxGUC interview: ${day}, ${time(r.starts_at)}` : `Reminder: your TEDxGUC interview, ${day}, ${time(r.starts_at)}`,
+    mail.html, mail.text, [], { priority: 0, expiresInMinutes: Math.max(1, (Date.parse(r.starts_at) - Date.now()) / 60_000) });
+}
+
 // Event tickets
 export async function sendTicket(t: TicketDetails & { ticket_code: string }, token?: string) {
   const { art, files } = await ticketAttachments(t, t.ticket_code);
