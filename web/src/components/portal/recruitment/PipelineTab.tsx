@@ -53,10 +53,10 @@ export function PipelineTab({ decisionsOnly = false }: { decisionsOnly?: boolean
   }, []);
   useEffect(() => { load(); }, [load]);
 
-  const inTeam = (a: Application, id: string) => a.team_choices.includes(id) || a.referred_team_ids?.includes(id) || a.accepted_team_id === id;
+  const inTeam = (a: Application, id: string) => a.team_choices[0] === id || a.referred_team_ids?.includes(id) || a.accepted_team_id === id;
   const visibleTeams = useMemo(() => teams.filter((t) => canManageTeam(me, t)), [teams, me]);
-  // Executives see people whose first choice is their team (plus reallocations and people they accepted), not second preferences.
-  const apps = useMemo(() => me.role !== 'executive' ? allApps : allApps?.filter((a) => [a.team_choices[0], a.accepted_team_id, ...(a.referred_team_ids ?? [])].some((id) => !!id && canManageTeam(me, team(id)))) ?? null, [allApps, me, team]);
+  // A team's list is its first-choice applicants (plus reallocations and people it accepted), never second preferences.
+  const apps = useMemo(() => allApps?.filter((a) => [a.team_choices[0], a.accepted_team_id, ...(a.referred_team_ids ?? [])].some((id) => !!id && canManageTeam(me, team(id)))) ?? null, [allApps, me, team]);
   const shown = (apps ?? []).filter((a) => (!cycleId || a.cycle_id === cycleId) && (!teamFilter || inTeam(a, teamFilter)) && (!stage || stageOf(a) === stage));
   const count = (s: Stage) => (apps ?? []).filter((a) => (!cycleId || a.cycle_id === cycleId) && (!teamFilter || inTeam(a, teamFilter)) && stageOf(a) === s).length;
   const heldRejections = (apps ?? []).filter((a) => a.cycle_id === cycleId && a.stage === 'rejected').length;
