@@ -57,6 +57,12 @@ const dbErrors: Record<string, [number, string]> = {
   already_applied: [409, 'You already applied in this round. If you booked an interview, the details are in your email.'],
   invalid_team_choices: [400, 'Pick one or two different teams.'],
   team_not_recruiting: [409, 'One of the teams you picked is not recruiting right now.'],
+  team_full: [409, 'This team has reached its number of applicants. Pick another team as your first choice.'],
+  slot_taken: [409, 'Someone just booked that time. Pick another one.'],
+  slot_too_soon: [409, 'That time is too close now. Pick a later one.'],
+  slot_not_open_yet: [409, 'That time is not open for booking yet. Pick another one.'],
+  slot_not_found: [404, 'That time is no longer available. Pick another one.'],
+  not_invited_to_interview: [409, 'This application can no longer book an interview.'],
   invalid_cv: [400, 'Please upload your CV again (PDF only).'],
   // Packages
   package_not_on_sale: [409, 'This package is not on sale right now.'],
