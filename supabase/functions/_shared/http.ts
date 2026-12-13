@@ -54,7 +54,7 @@ const dbErrors: Record<string, [number, string]> = {
   not_allowed: [403, 'You are not allowed to do this.'],
   // Recruitment
   cycle_not_open: [409, 'Applications for this round are closed.'],
-  already_applied: [409, 'You already applied in this round. Check the link we emailed you.'],
+  already_applied: [409, 'You already applied in this round. If you booked an interview, the details are in your email.'],
   invalid_team_choices: [400, 'Pick one or two different teams.'],
   team_not_recruiting: [409, 'One of the teams you picked is not recruiting right now.'],
   invalid_cv: [400, 'Please upload your CV again (PDF only).'],

@@ -211,7 +211,7 @@ export type ApplicationNotice = {
 const stageCopy: Record<ApplicationNotice['stage'], (a: ApplicationNotice) => { kicker: string; title: string; lines: string[]; button?: string }> = {
   applied: (a) => ({ kicker: 'Application received', title: 'We got your application.', lines: [`We received your application for ${a.cycle_name}. We'll keep you posted here.`], button: 'Track your application' }),
   screened: () => ({ kicker: 'Next step', title: 'You passed the first review.', lines: ['Good news: your application passed the first review. Next, the team will invite people to interviews.'], button: 'Track your application' }),
-  interview: () => ({ kicker: 'Interview', title: "You're invited to an interview.", lines: ['You are invited to an interview! Open your link to pick a time that suits you.'], button: 'Pick your interview time' }),
+  interview: () => ({ kicker: 'Interview', title: 'Pick your interview time.', lines: ['Your application is in, but you have not picked an interview time yet. Open your link and choose the one that suits you.'], button: 'Pick your interview time' }),
   accepted: (a) => ({
     kicker: 'Welcome to TEDxGUC',
     title: "Congratulations, you're in!",

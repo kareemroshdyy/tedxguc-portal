@@ -274,6 +274,10 @@ export const demoRecruitmentApi: RecruitmentApi = {
     save();
     return { emailed, held_back: ids.length - emailed };
   },
+  async sendBookingLinks(ids) {
+    const st = s();
+    return { emailed: st.apps.filter((a) => ids.includes(a.id) && canDecide(me(), a) && !st.slots.some((x) => x.application_id === a.id)).length };
+  },
   async deleteApplication(id) {
     const st = s(); const a = st.apps.find((x) => x.id === id);
     if (!a) fail('not_found');

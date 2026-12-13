@@ -1,5 +1,6 @@
 'use client';
-// Pipeline (FR-4.3, 4.4, 4.5, 4.6): Applied → Screened → Interview → Accepted / Rejected.
+// Applicants (FR-4.3, 4.4, 4.5, 4.6): booking a time makes someone an Interview, then Accepted / Rejected.
+// People who applied but never picked a time show as "No time yet".
 // Curators and the Chairman move stages; Executives accept applicants
 // into their own team and send reallocation referrals.
 import { Check, Download, ExternalLink, FileText, Send, Trash2, UserCheck, X } from 'lucide-react';
@@ -16,13 +17,16 @@ import { InterviewSheet } from './InterviewSheet';
 import type { Application, ApplicationDecisionContext, Cycle, InterviewScore, Position, Stage } from '@/lib/types';
 
 const STAGES: { s: Stage; label: string }[] = [
-  { s: 'applied', label: 'Applied' }, { s: 'screened', label: 'Screened' }, { s: 'interview', label: 'Interview' },
-  { s: 'accepted', label: 'Accepted' }, { s: 'rejected', label: 'Rejected' }, { s: 'withdrawn', label: 'Withdrawn' },
+  { s: 'interview', label: 'Interview' },
+  { s: 'accepted', label: 'Accepted' }, { s: 'rejected', label: 'Rejected' }, { s: 'withdrawn', label: 'Withdrawn' }, { s: 'applied', label: 'No time yet' },
 ];
+
+// 'screened' is an old step that is no longer used: it means the same as not having a time.
+const stageOf = (a: Application): Stage => a.stage === 'screened' ? 'applied' : a.stage;
 
 export function stageChip(s: Stage) {
   const map: Record<Stage, ['ok' | 'bad' | 'pending' | 'void' | 'soft', string]> = {
-    applied: ['soft', 'Applied'], screened: ['soft', 'Screened'], interview: ['pending', 'Interview'],
+    applied: ['soft', 'No time yet'], screened: ['soft', 'No time yet'], interview: ['pending', 'Interview'],
     accepted: ['ok', 'Accepted'], rejected: ['bad', 'Rejected'], withdrawn: ['void', 'Withdrawn'],
   };
   const [k, w] = map[s];
@@ -34,7 +38,7 @@ export function PipelineTab({ decisionsOnly = false }: { decisionsOnly?: boolean
   const toast = useToast();
   const [cycles, setCycles] = useState<Cycle[]>([]);
   const [cycleId, setCycleId] = useState('');
-  const [apps, setApps] = useState<Application[] | null>(null);
+  const [allApps, setApps] = useState<Application[] | null>(null);
   const [positions, setPositions] = useState<Position[]>([]);
   const [teamFilter, setTeamFilter] = useState('');
   const [stage, setStage] = useState<Stage | ''>('');
@@ -51,8 +55,10 @@ export function PipelineTab({ decisionsOnly = false }: { decisionsOnly?: boolean
 
   const inTeam = (a: Application, id: string) => a.team_choices.includes(id) || a.referred_team_ids?.includes(id) || a.accepted_team_id === id;
   const visibleTeams = useMemo(() => teams.filter((t) => canManageTeam(me, t)), [teams, me]);
-  const shown = (apps ?? []).filter((a) => (!cycleId || a.cycle_id === cycleId) && (!teamFilter || inTeam(a, teamFilter)) && (!stage || a.stage === stage));
-  const count = (s: Stage) => (apps ?? []).filter((a) => (!cycleId || a.cycle_id === cycleId) && (!teamFilter || inTeam(a, teamFilter)) && a.stage === s).length;
+  // Executives see people whose first choice is their team (plus reallocations and people they accepted), not second preferences.
+  const apps = useMemo(() => me.role !== 'executive' ? allApps : allApps?.filter((a) => [a.team_choices[0], a.accepted_team_id, ...(a.referred_team_ids ?? [])].some((id) => !!id && canManageTeam(me, team(id)))) ?? null, [allApps, me, team]);
+  const shown = (apps ?? []).filter((a) => (!cycleId || a.cycle_id === cycleId) && (!teamFilter || inTeam(a, teamFilter)) && (!stage || stageOf(a) === stage));
+  const count = (s: Stage) => (apps ?? []).filter((a) => (!cycleId || a.cycle_id === cycleId) && (!teamFilter || inTeam(a, teamFilter)) && stageOf(a) === s).length;
   const heldRejections = (apps ?? []).filter((a) => a.cycle_id === cycleId && a.stage === 'rejected').length;
   const cycle = cycles.find((c) => c.id === cycleId);
 
@@ -64,6 +70,14 @@ export function PipelineTab({ decisionsOnly = false }: { decisionsOnly?: boolean
       load();
     } catch (e) { toast('bad', 'That didn’t save.', (e as Error).message); }
   };
+  const noTime = (ids: string[]) => ids.filter((id) => (apps ?? []).some((a) => a.id === id && stageOf(a) === 'applied'));
+  const sendLinks = async (ids: string[]) => {
+    try {
+      const { emailed } = await recruitmentApi.sendBookingLinks(ids);
+      toast('ok', `Booking link emailed to ${emailed} applicant${emailed === 1 ? '' : 's'}.`, 'They become Interview as soon as they pick a time.');
+      setPicked([]);
+    } catch (e) { toast('bad', 'That didn’t send.', (e as Error).message); }
+  };
   // Excel: follows the round, team and stage filters. With "All my teams",
   // the first tab has everyone and each team gets its own tab.
   const download = async () => {
@@ -72,7 +86,7 @@ export function PipelineTab({ decisionsOnly = false }: { decisionsOnly?: boolean
     const columns = [{ header: '#', width: 6 }, { header: 'Name', width: 28 }, { header: 'GUC ID', width: 12 }, { header: 'Major', width: 26 }, { header: 'Email', width: 36 }, { header: 'Phone', width: 16 },
       { header: '1st choice', width: 26 }, { header: '2nd choice', width: 26 }, { header: 'Stage', width: 13 }, { header: 'Accepted into', width: 24 }, { header: 'Applied', width: 14 }];
     const rowsOf = (list: Application[]) => list.map((a, i) => [i + 1, tidy(a.applicant_name), a.answers.guc_id ?? '', a.answers.major ?? '', a.applicant_email, a.applicant_phone ?? '',
-      team(a.team_choices[0])?.name ?? '', a.team_choices[1] ? team(a.team_choices[1])?.name ?? '' : '', stageName(a.stage), a.accepted_team_id ? team(a.accepted_team_id)?.name ?? '' : '', fmtDate(a.created_at)]);
+      team(a.team_choices[0])?.name ?? '', a.team_choices[1] ? team(a.team_choices[1])?.name ?? '' : '', stageName(stageOf(a)), a.accepted_team_id ? team(a.accepted_team_id)?.name ?? '' : '', fmtDate(a.created_at)]);
     const round = cycle?.name ?? 'Round';
     const sub = (n: number) => `${round}${stage ? ` · ${stageName(stage)}` : ''} · ${n} applicant${n === 1 ? '' : 's'} · exported ${fmtDate(new Date().toISOString(), { year: true })}`;
     const one = teamFilter ? team(teamFilter)?.name ?? 'Team' : null;
@@ -114,8 +128,8 @@ export function PipelineTab({ decisionsOnly = false }: { decisionsOnly?: boolean
         </div>
       )}
 
-      <div className="grid grid-cols-3 sm:grid-cols-5 gap-s2" aria-label="Stage counts">
-        {STAGES.slice(0, 5).map((s) => (
+      <div className="grid grid-cols-3 gap-s2" aria-label="Stage counts">
+        {STAGES.slice(0, 3).map((s) => (
           <button key={s.s} className={`tx-card tx-kpi text-left cursor-pointer ${stage === s.s ? 'tx-card--outline' : ''}`} onClick={() => setStage(stage === s.s ? '' : s.s)} style={{ padding: 12 }}>
             <span className="tx-label">{s.label}</span><span className="stat tx-num" style={{ fontSize: 32 }}>{count(s.s)}</span>
           </button>
@@ -132,8 +146,7 @@ export function PipelineTab({ decisionsOnly = false }: { decisionsOnly?: boolean
       {decides && picked.length > 0 && (
         <div className="sticky top-[64px] z-[5] tx-card flex flex-wrap items-center gap-s2" style={{ boxShadow: 'var(--shadow-pop)' }}>
           <span className="text-body-sm font-semibold mr-auto">{picked.length} selected</span>
-          <Button small variant="secondary" onClick={() => move(picked, 'screened')}>Screened</Button>
-          <Button small variant="secondary" onClick={() => move(picked, 'interview')}>Invite to interview</Button>
+          {noTime(picked).length > 0 && <Button small variant="secondary" onClick={() => sendLinks(noTime(picked))}><Send aria-hidden="true" />Email booking link ({noTime(picked).length})</Button>}
           <Button small variant="danger" onClick={() => move(picked, 'rejected')}><X aria-hidden="true" />Reject</Button>
         </div>
       )}
@@ -158,14 +171,15 @@ export function PipelineTab({ decisionsOnly = false }: { decisionsOnly?: boolean
           ))}
         </ul>
       )}
-      {open && <ApplicantSheet app={open} positions={positions} decides={decides} onClose={() => setOpen(null)} onChanged={() => { setOpen(null); load(); }} onMove={move} />}
+      {open && <ApplicantSheet app={open} positions={positions} decides={decides} onClose={() => setOpen(null)} onChanged={() => { setOpen(null); load(); }} onMove={move} onSendLinks={sendLinks} />}
     </div>
   );
 }
 
-function ApplicantSheet({ app, positions, decides, onClose, onChanged, onMove }: {
+function ApplicantSheet({ app, positions, decides, onClose, onChanged, onMove, onSendLinks }: {
   app: Application; positions: Position[]; decides: boolean; onClose: () => void; onChanged: () => void;
   onMove: (ids: string[], s: Exclude<Stage, 'accepted' | 'withdrawn'>) => Promise<void>;
+  onSendLinks: (ids: string[]) => Promise<void>;
 }) {
   const { me, team, teams, memberName, refreshMembers } = usePortal();
   const toast = useToast();
@@ -287,8 +301,8 @@ function ApplicantSheet({ app, positions, decides, onClose, onChanged, onMove }:
             <h3 className="h4">Interview decision</h3>
             {!context && !contextError && <p className="text-body-sm text-ink-3">Loading decision permissions…</p>}
             <div className="grid grid-cols-2 gap-s2">
-              {decides && app.stage !== 'screened' && app.stage !== 'interview' && <Button small variant="secondary" onClick={() => onMove([app.id], 'screened')}>Screened</Button>}
-              {decides && app.stage !== 'interview' && <Button small variant="secondary" onClick={() => onMove([app.id], 'interview')}>Invite to interview</Button>}
+              {decides && ['applied', 'screened'].includes(app.stage) && <Button small variant="secondary" onClick={() => onSendLinks([app.id])}><Send aria-hidden="true" />Email booking link</Button>}
+              {decides && app.stage === 'rejected' && <Button small variant="secondary" onClick={() => onMove([app.id], 'interview')}>Bring back to interview</Button>}
               {app.stage !== 'rejected' && <Button small variant="danger" loading={saving} disabled={saving || (!decides && !acceptable.length)} onClick={reject}><X aria-hidden="true" />Reject</Button>}
               {acceptable.length > 0 && <Button small disabled={saving} onClick={() => { setAccepting(true); setReferring(false); }}><UserCheck aria-hidden="true" />Accept</Button>}
               <Button small variant="secondary" disabled={saving || !context || !sourceTeams.length} onClick={() => { setReferring((v) => !v); setAccepting(false); }}>Reallocate</Button>

@@ -48,7 +48,7 @@ export function InterviewsTab() {
     for (const k of Object.keys(m)) m[k].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
     return m;
   }, [shown]);
-  const waiting = apps.filter((a) => a.stage === 'interview' && !(slots ?? []).some((s) => s.application_id === a.id));
+  const waiting = apps.filter((a) => ['applied', 'screened', 'interview'].includes(a.stage) && mineIds.has(a.team_choices[0]) && !(slots ?? []).some((s) => s.application_id === a.id));
   const booked = shown.filter((s) => s.application_id && new Date(s.ends_at).getTime() > Date.now()).length;
   const free = shown.filter((s) => !s.application_id && new Date(s.starts_at).getTime() > Date.now()).length;
   const app = (s: InterviewSlot) => apps.find((a) => a.id === s.application_id);
@@ -75,7 +75,7 @@ export function InterviewsTab() {
           <div className="flex flex-wrap gap-s2">
             <Chip kind="ok">{booked} booked</Chip>
             <Chip kind="soft">{free} free</Chip>
-            {waiting.length > 0 && <Chip kind="pending">{waiting.length} invited, not booked yet</Chip>}
+            {waiting.length > 0 && <Chip kind="pending">{waiting.length} with no time yet</Chip>}
           </div>
           <div className="flex items-center gap-s1">
             <button type="button" className="tx-iconbtn" aria-label="Previous week" onClick={() => setWeekStart(addDays(weekStart, -7))}><ChevronLeft /></button>

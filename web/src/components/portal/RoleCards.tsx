@@ -31,7 +31,7 @@ export function RoleCards() {
     if (me.role === 'curator' && me.division_id) financeApi.divisionBudget(me.division_id).then((b) => setLeft(b.remaining)).catch(() => {});
     if (isFinanceAdmin(me)) financeApi.balances().then((b) => { setTotal({ bank: b.bank + b.telda, cash: b.cash }); setMissing(b.cash_outs_missing_fatora); }).catch(() => {});
     // Recruitment: new applicants waiting (Curator dashboard: open applications).
-    if (me.role === 'curator' || me.role === 'chairman') recruitmentApi.listApplications().then((a) => setApplicants(a.filter((x) => ['applied', 'screened'].includes(x.stage)).length)).catch(() => {});
+    if (me.role === 'curator' || me.role === 'chairman') recruitmentApi.listApplications().then((a) => setApplicants(a.filter((x) => x.stage === 'interview').length)).catch(() => {});
     if (canManageSignUps(me)) packagesApi.listOrders().then((o) => setOrdersToCheck(o.filter((x) => ['pending_approval', 'awaiting_cash'].includes(x.status)).length)).catch(() => {});
     if (isFinanceAdmin(me)) { /* balances loaded above */ } else if (isLpExec(me)) financeApi.listTransactions().then((x) => setMissing(x.filter((t) => t.kind === 'cash_out' && !t.fatora_path && t.status !== 'void').length)).catch(() => {});
   }, [me, teams]);
@@ -52,7 +52,7 @@ export function RoleCards() {
       {total !== null && card('/portal/finance', 'Bank', <span style={{ fontSize: 32 }}>{egp(total.bank)}</span>, 'Bank account and Telda', <Landmark size={18} aria-hidden="true" />)}
       {total !== null && card('/portal/finance', 'Cash', <span style={{ fontSize: 32 }}>{egp(total.cash)}</span>, `${missing ?? 0} cash outs missing a fatora`, <Banknote size={18} aria-hidden="true" />)}
       {total === null && missing !== null && card('/portal/finance', 'Missing fatoras', missing, 'Upload them in Finance → Cash', money)}
-      {applicants !== null && applicants > 0 && card('/portal/recruitment', 'Applicants to review', applicants, me.role === 'executive' ? 'For your team' : 'Applied or screened', <UserSearch size={18} aria-hidden="true" />)}
+      {applicants !== null && applicants > 0 && card('/portal/recruitment', 'Applicants to review', applicants, me.role === 'executive' ? 'For your team' : 'Interview stage', <UserSearch size={18} aria-hidden="true" />)}
       {ordersToCheck !== null && ordersToCheck > 0 && card('/portal/packages', 'Sign-ups to check', ordersToCheck, 'Transfers and cash payments', <Package size={18} aria-hidden="true" />)}
     </>
   );

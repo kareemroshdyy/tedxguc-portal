@@ -134,7 +134,8 @@ function SlotStep({ token, team, name }: { token: string; team: string; name: st
   const [pick, setPick] = useState<SlotView | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<SlotView | null>(null);
-  const load = () => recruitmentApi.getApplication(token).then((a) => setSlots(a?.open_slots ?? [])).catch(() => setSlots([]));
+  const [failed, setFailed] = useState(false);
+  const load = () => { setFailed(false); return recruitmentApi.getApplication(token).then((a) => setSlots(a?.open_slots ?? [])).catch(() => setFailed(true)); };
   useEffect(() => { load(); }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
   const dayKey = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
   const days = useMemo(() => {
@@ -147,14 +148,14 @@ function SlotStep({ token, team, name }: { token: string; team: string; name: st
     if (!pick) return;
     setBusy(true);
     try { await recruitmentApi.bookSlot(token, pick.slot_id); setDone(pick); }
-    catch (e) { toast('bad', 'That time was just taken.', (e as Error).message); setPick(null); load(); }
+    catch (e) { toast('bad', 'That time didn’t go through.', (e as Error).message); setPick(null); load(); }
     finally { setBusy(false); }
   };
   return (
     <div className="tx-card grid gap-s4">
       <p className="tx-label">Step 3 of 3 · Your interview with {team}</p>
-      {slots === null ? <p className="text-ink-2">Loading the times…</p> : !days.length ? (
-        <p className="text-ink-2">Your application is in. There are no free interview times yet; we sent you an email with a link to book one as soon as times open.</p>
+      {failed ? <div className="grid gap-s3"><p className="text-ink-2">Your application is saved, but the times didn’t load.</p><div><Button type="button" variant="secondary" onClick={load}>Load the times again</Button></div></div> : slots === null ? <p className="text-ink-2">Loading the times…</p> : !days.length ? (
+        <p className="text-ink-2">Your application is in. There are no free interview times for this team right now. Come back to this join page, fill in the same details and you can pick a time once more open.</p>
       ) : <>
         <div className="grid gap-s2">
           <span className="font-semibold">Pick a day</span>

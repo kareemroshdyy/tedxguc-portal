@@ -48,6 +48,8 @@ export interface RecruitmentApi {
   withdraw(token: string): Promise<void>;
   listApplications(): Promise<Application[]>;
   setStage(ids: string[], stage: Exclude<Stage, 'accepted' | 'withdrawn'>): Promise<{ emailed: number; held_back: number }>;
+  /** Emails a private booking link to applicants who have not picked a time. */
+  sendBookingLinks(ids: string[]): Promise<{ emailed: number }>;
   releaseRejections(cycleId: string): Promise<number>;
   deleteApplication(id: string): Promise<void>;
   accept(applicationId: string, teamId: string): Promise<{ team: string }>;
@@ -190,6 +192,7 @@ const liveRecruitment: RecruitmentApi = {
     return rows.map((a) => ({ ...a, referred_team_ids: (referrals.data ?? []).filter((r) => r.application_id === a.id).map((r) => r.to_team_id) }));
   },
   setStage: (ids, stage) => invoke('staff-actions', { action: 'application_stage', application_ids: ids, stage }),
+  sendBookingLinks: (ids) => invoke('staff-actions', { action: 'booking_links', application_ids: ids }),
   async deleteApplication(id) { await invoke('staff-actions', { action: 'delete_application', application_id: id }); },
   async releaseRejections(cycleId) {
     return (await invoke<{ emailed: number }>('staff-actions', { action: 'release_rejections', cycle_id: cycleId })).emailed;

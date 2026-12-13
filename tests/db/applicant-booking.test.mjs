@@ -57,3 +57,28 @@ test('a private application token is required and slot tables stay hidden from g
   await rejects(book('invalid-token', first.id), /not_found/);
   await rejects(db.as('anon', ({ q }) => q(`select * from interview_slots`)), /permission denied/);
 });
+
+test('applying again before booking carries on with a new link; a booked or mismatched one does not', async () => {
+  const sub = (email, phone) => db.as('service', ({ one }) => one(`select submit_application($1,'Stuck',$2,$3,$4,'{"guc_id":"58-1234"}') as data`, [cycle.id, email, phone, [team]])).then((r) => r.data);
+  const resume = (phone, guc) => db.as('service', ({ one }) => one(`select resume_application($1,'STUCK@example.invalid',$2,$3,$4) t`, [cycle.id, phone, guc, [team]])).then((r) => r.t);
+  const [slot] = await db.q(`insert into interview_slots(cycle_id,team_id,starts_at,ends_at) values ($1,$2,now()+interval '5 day',now()+interval '5 day 20 minute') returning id`, [cycle.id, team]);
+  const a = await sub('stuck@example.invalid', '+201099999999');
+  assert.equal(await resume('+201099999999', '58-9999'), null);
+  assert.equal(await resume('+201088888888', '58-1234'), null);
+  const token = await resume('01099999999', '58-1234');
+  assert.match(token, /^[0-9a-f]{64}$/);
+  assert.equal(await get(a.status_token), null);
+  await book(token, slot.id);
+  assert.equal((await db.one(`select stage from applications where id=$1`, [a.application_id])).stage, 'interview');
+  assert.equal(await resume('01099999999', '58-1234'), null);
+  await rejects(db.as('anon', ({ q }) => q(`select resume_application($1,'a','b','c',$2)`, [cycle.id, [team]])), /permission denied/);
+});
+
+test('booking links: only for people with no time, and only from the Chairman or their Curator', async () => {
+  const a = await apply('nolink@example.invalid');
+  const links = (who, ids) => db.as(who, ({ one }) => one(`select application_booking_links($1) d`, [ids])).then((r) => r.d);
+  await rejects(links(executive, [a.application_id]), /not_allowed/);
+  const out = await links(chair, [a.application_id, app.application_id]);
+  assert.deepEqual(out.map((x) => x.applicant_email), ['nolink@example.invalid']);
+  assert.ok(Array.isArray((await get(out[0].token)).open_slots));
+});

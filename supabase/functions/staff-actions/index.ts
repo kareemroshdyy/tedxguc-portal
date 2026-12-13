@@ -108,8 +108,24 @@ Deno.serve(handle(async (req) => {
       const ids = Array.isArray(body.application_ids) ? body.application_ids : [];
       const { data, error } = await db.rpc('set_application_stage', { p_ids: ids, p_stage: s('stage') });
       if (error) throw fromDbError(error);
+      if (s('stage') === 'interview') {
+        // Brought back: anyone without a time gets their own booking link.
+        const { data: links, error: linkError } = await db.rpc('application_booking_links', { p_ids: ids });
+        if (linkError) throw fromDbError(linkError);
+        for (const { token, ...a } of links as (ApplicationNotice & { token: string })[]) await sendApplicationNotice(a, token);
+        return json({ ok: true, emailed: links.length, held_back: 0 });
+      }
       for (const a of data as ApplicationNotice[]) await sendApplicationNotice(a);
       return json({ ok: true, emailed: data.length, held_back: ids.length - data.length });
+    }
+
+    // Applied but never picked a time: email them their own booking link.
+    case 'booking_links': {
+      const ids = Array.isArray(body.application_ids) ? body.application_ids : [];
+      const { data, error } = await db.rpc('application_booking_links', { p_ids: ids });
+      if (error) throw fromDbError(error);
+      for (const { token, ...a } of data as (ApplicationNotice & { token: string })[]) await sendApplicationNotice(a, token);
+      return json({ ok: true, emailed: data.length });
     }
 
     // Orientation reminder: every student signed up for one day gets

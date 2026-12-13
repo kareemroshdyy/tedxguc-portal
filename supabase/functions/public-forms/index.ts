@@ -37,7 +37,7 @@ const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 async function limit(key: string, max: number, windowSeconds: number) {
   const { data, error } = await admin.rpc('hit_rate_limit', { p_key: key, p_max: max, p_window_seconds: windowSeconds });
   if (error) throw fromDbError(error);
-  if (!data) throw new HttpError(429, 'too_many_requests', 'Too many attempts. Please wait a few minutes and try again.');
+  if (!data) throw new HttpError(429, 'too_many_requests', 'We’re very busy right now. Please try again in a few minutes.');
 }
 
 const str = (v: unknown, max = 500) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -52,7 +52,9 @@ Deno.serve(handle(async (req) => {
   if (req.method !== 'POST') throw new HttpError(405, 'method_not_allowed');
   const body = await req.json().catch(() => ({})) as Record<string, unknown>;
   const ip = clientIp(req);
-  await limit(`ip:${ip}`, 30, 600);
+  // Everyone on campus Wi-Fi can share one address, so this only stops floods.
+  // Each form also has its own limit per email below.
+  await limit(`ip:${ip}`, 1500, 600);
 
   switch (body.action) {
     case 'register': {
@@ -62,7 +64,7 @@ Deno.serve(handle(async (req) => {
       if (Object.keys(registrationIssues).length) throw new HttpError(400, 'invalid_form', Object.values(registrationIssues)[0]);
       const registrationAnswers = cleanRegistrationAnswers(body.answers as Record<string, string>);
       const email = str(body.email, 254).toLowerCase();
-      await limit(`email:${email}`, 5, 3600);
+      await limit(`email:${email}`, 20, 600);
       const { data, error } = await admin.rpc('register_for_event', {
         p_event_id: str(body.event_id, 64),
         p_name: str(body.name, 120),
@@ -148,7 +150,7 @@ Deno.serve(handle(async (req) => {
       } else {
         throw new HttpError(400, 'unknown_upload');
       }
-      await limit(`upload:${ip}`, 10, 3600);
+      await limit(`upload:${ip}`, 300, 3600);
       const { data, error } = await admin.storage.from(bucket).createSignedUploadUrl(path);
       if (error) throw new HttpError(500, 'upload_failed', 'Could not prepare the upload. Please try again.');
       // The page uploads with supabase.storage.from(bucket).uploadToSignedUrl(path, token, file).
@@ -159,7 +161,7 @@ Deno.serve(handle(async (req) => {
       requireConsent(body);
       await verifyTurnstile(str(body.turnstile_token, 2048), ip);
       const email = str(body.email, 254).toLowerCase();
-      await limit(`apply:${email}`, 3, 3600);
+      await limit(`apply:${email}`, 20, 600);
       const teamIds = Array.isArray(body.team_ids) ? body.team_ids.map((t) => str(t, 64)).filter((t) => uuidRe.test(t)) : [];
       const { data, error } = await admin.rpc('submit_application', {
         p_cycle_id: str(body.cycle_id, 64),
@@ -170,6 +172,15 @@ Deno.serve(handle(async (req) => {
         p_answers: typeof body.answers === 'object' && body.answers ? body.answers : {},
         p_cv_path: str(body.cv_path, 200) || null,
       });
+      if (error?.message === 'already_applied') {
+        // Applied earlier but never picked a time: carry on from there.
+        const gucId = str((body.answers as Record<string, unknown> | undefined)?.guc_id, 20);
+        const { data: token, error: resumeError } = await admin.rpc('resume_application', {
+          p_cycle_id: str(body.cycle_id, 64), p_email: email, p_phone: str(body.phone, 30), p_guc_id: gucId, p_team_choices: teamIds,
+        });
+        if (resumeError) throw fromDbError(resumeError);
+        if (token) return json({ ok: true, status_token: token });
+      }
       if (error) throw fromDbError(error);
       // No email yet: the applicant gets one email, with every detail, once they book a time.
       return json({ ok: true, status_token: data.status_token });
@@ -221,7 +232,7 @@ Deno.serve(handle(async (req) => {
       requireConsent(body);
       await verifyTurnstile(str(body.turnstile_token, 2048), ip);
       const email = str(body.email, 254).toLowerCase();
-      await limit(`speak:${email}`, 3, 3600);
+      await limit(`speak:${email}`, 20, 600);
       const raw = typeof body.answers === 'object' && body.answers ? body.answers as Record<string, unknown> : {};
       const answers: Record<string, string> = {};
       for (const [k, v] of Object.entries(raw).slice(0, 30)) if (/^[a-z0-9_]{1,40}$/i.test(k)) answers[k] = str(v, 3000);
@@ -243,7 +254,7 @@ Deno.serve(handle(async (req) => {
       requireConsent(body);
       await verifyTurnstile(str(body.turnstile_token, 2048), ip);
       const email = str(body.email, 254).toLowerCase();
-      await limit(`orientation:${email}`, 5, 3600);
+      await limit(`orientation:${email}`, 20, 600);
       const teamIds = Array.isArray(body.team_ids) ? body.team_ids.map((t) => str(t, 64)).filter((t) => uuidRe.test(t)) : [];
       const name = str(body.name, 120);
       const { data, error } = await admin.rpc('sign_up_for_orientation', {
