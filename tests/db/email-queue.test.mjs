@@ -16,16 +16,16 @@ test('members and guests cannot read or run the queue', async () => {
   }
 });
 
-test('at most 8 a second, codes first, none handed out twice', async () => {
+test('4 at a time with a pause, codes first, none handed out twice', async () => {
   await add(20); await add(1, 0);
   const first = await claim();
-  assert.equal(first.emails.length, 8);
+  assert.equal(first.emails.length, 4);
   const top = await db.one(`select status from email_queue where priority = 0`);
   assert.equal(top.status, 'sending');
   const again = await claim();
   assert.equal(again.emails.length, 0); assert.equal(again.busy, true);
   const ids = new Set(first.emails.map((e) => e.id));
-  for (const want of [8, 5, 0]) {
+  for (const want of [4, 4, 4, 4, 1, 0]) {
     await nextSecond();
     const r = await claim();
     assert.equal(r.emails.length, want);

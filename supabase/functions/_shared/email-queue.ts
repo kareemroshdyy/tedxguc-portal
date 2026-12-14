@@ -37,9 +37,9 @@ export async function drainQueue(maxMs = 50_000): Promise<number> {
     if (error) { console.error('claim_emails', error); break; }
     const emails = data.emails as { id: string; payload: unknown }[];
     if (!emails.length) {
-      // Another function is already sending: check twice more, then leave it to that one.
-      if (!data.waiting || ++idle > 3) break;
-      await sleep(1100);
+      // Another function is already sending: check a few more times, then leave it to that one.
+      if (!data.waiting || ++idle > 5) break;
+      await sleep(400);
       continue;
     }
     idle = 0;
@@ -50,7 +50,7 @@ export async function drainQueue(maxMs = 50_000): Promise<number> {
       if (e) console.error('finish_email', e);
     }));
     if (!data.waiting) break;
-    await sleep(250);
+    await sleep(350);
   }
   return sent;
 }
