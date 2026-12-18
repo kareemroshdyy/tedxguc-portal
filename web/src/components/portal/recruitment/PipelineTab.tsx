@@ -10,7 +10,7 @@ import { usePortal } from '@/components/portal/PortalContext';
 import { useToast } from '@/components/Toast';
 import { Button, Chip, EmptyState, Modal, Segmented, Select, Skeleton, TextArea, TextInput } from '@/components/ui';
 import { recruitmentApi } from '@/lib/api/phase2b';
-import { fmtDate, fmtRelative } from '@/lib/format';
+import { fmtDate, fmtRelative, fmtTime } from '@/lib/format';
 import { downloadXlsx } from '@/lib/xlsx';
 import { canManageTeam } from '@/lib/roles';
 import { InterviewSheet } from './InterviewSheet';
@@ -61,10 +61,12 @@ function AllApplicants({ decisionsOnly = false }: { decisionsOnly?: boolean }) {
   const [stage, setStage] = useState<Stage | ''>('');
   const [picked, setPicked] = useState<string[]>([]);
   const [open, setOpen] = useState<Application | null>(null);
+  const [times, setTimes] = useState<Record<string, string>>({});
   const decides = me.role === 'chairman' || me.role === 'curator';
 
   const load = useCallback(() => {
     recruitmentApi.listApplications().then(setApps).catch(() => setApps([]));
+    recruitmentApi.listSlots().then((s) => setTimes(Object.fromEntries(s.filter((x) => x.application_id).map((x) => [x.application_id!, x.starts_at])))).catch(() => {});
     recruitmentApi.listCycles().then((c) => { const a = c.filter((x) => x.kind === 'associates'); setCycles(a); setCycleId((cur) => cur || a[0]?.id || ''); }).catch(() => {});
     recruitmentApi.listPositions().then(setPositions).catch(() => {});
   }, []);
@@ -74,7 +76,8 @@ function AllApplicants({ decisionsOnly = false }: { decisionsOnly?: boolean }) {
   const visibleTeams = useMemo(() => teams.filter((t) => canManageTeam(me, t)), [teams, me]);
   // A team's list is its first-choice applicants (plus reallocations and people it accepted), never second preferences.
   const apps = useMemo(() => allApps?.filter((a) => [a.team_choices[0], a.accepted_team_id, ...(a.referred_team_ids ?? [])].some((id) => !!id && canManageTeam(me, team(id)))) ?? null, [allApps, me, team]);
-  const shown = (apps ?? []).filter((a) => (!cycleId || a.cycle_id === cycleId) && (!teamFilter || inTeam(a, teamFilter)) && (!stage || stageOf(a) === stage));
+  // Sorted by interview time, earliest first; people without a time after them, newest first.
+  const shown = (apps ?? []).filter((a) => (!cycleId || a.cycle_id === cycleId) && (!teamFilter || inTeam(a, teamFilter)) && (!stage || stageOf(a) === stage)).sort((a, b) => { const x = times[a.id], y = times[b.id]; if (x && y && x !== y) return x < y ? -1 : 1; if (!!x !== !!y) return x ? -1 : 1; return b.created_at.localeCompare(a.created_at); });
   const count = (s: Stage) => (apps ?? []).filter((a) => (!cycleId || a.cycle_id === cycleId) && (!teamFilter || inTeam(a, teamFilter)) && stageOf(a) === s).length;
   const heldRejections = (apps ?? []).filter((a) => a.cycle_id === cycleId && a.stage === 'rejected').length;
   const cycle = cycles.find((c) => c.id === cycleId);
@@ -180,7 +183,7 @@ function AllApplicants({ decisionsOnly = false }: { decisionsOnly?: boolean }) {
               <button className="grid grid-cols-1 min-w-0 text-left bg-transparent border-0 cursor-pointer p-0 text-ink" onClick={() => setOpen(a)}>
                 <span className="font-semibold truncate">{a.applicant_name}</span>
                 {a.referred_team_ids?.some((id) => canManageTeam(me, team(id))) && <span className="text-caption text-accent">Reallocation received</span>}
-                <span className="text-caption text-ink-3 truncate">{a.team_choices.map((t, i) => `${i + 1}. ${team(t)?.name}`).join('  ')} · {fmtRelative(a.created_at)}</span>
+                <span className="text-caption text-ink-3 truncate">{times[a.id] ? <b className="text-ink-2">{fmtDate(times[a.id])}, {fmtTime(times[a.id])} · </b> : null}{a.team_choices.map((t, i) => `${i + 1}. ${team(t)?.name}`).join('  ')} · {fmtRelative(a.created_at)}</span>
               </button>
               <span className="flex flex-wrap justify-end gap-s1">{a.decision && ['applied', 'screened', 'interview'].includes(a.stage) && <span className={`tx-chip ${a.decision === 'accept' ? 'tx-chip--ok' : a.decision === 'reject' ? 'tx-chip--bad' : 'tx-chip--pending'}`}>{decisionLabel(a, (id) => team(id)?.name)}</span>}{stageChip(a.stage)}</span>
             </li>
