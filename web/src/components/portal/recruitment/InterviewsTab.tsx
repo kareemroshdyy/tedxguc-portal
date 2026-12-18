@@ -2,13 +2,14 @@
 // Interview availability, Calendly style (FR-4.4). Board members say when
 // they're free (a day, a from–to window, an interview length); the portal
 // cuts it into slots and invited applicants book one from their link.
-import { ChevronLeft, ChevronRight, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePortal } from '@/components/portal/PortalContext';
 import { useToast } from '@/components/Toast';
 import { Button, Chip, Modal, Select, Skeleton } from '@/components/ui';
 import { recruitmentApi } from '@/lib/api/phase2b';
-import { cairoDay, fmtTime } from '@/lib/format';
+import { cairoDay, fmtDate, fmtTime } from '@/lib/format';
+import { downloadXlsx } from '@/lib/xlsx';
 import { AvailabilitySettings } from './AvailabilitySettings';
 import { TeamQuestions } from './TeamQuestions';
 import { manageableTeams } from '@/lib/roles';
@@ -50,6 +51,17 @@ export function InterviewsTab() {
   }, [shown]);
   const booked = shown.filter((s) => s.application_id && new Date(s.ends_at).getTime() > Date.now()).length;
   const free = shown.filter((s) => !s.application_id && new Date(s.starts_at).getTime() > Date.now()).length;
+  // Branded Excel of every upcoming interview for the team picked above, one tab per team.
+  const download = async () => {
+    const columns = [{ header: 'Day', width: 18 }, { header: 'Time', width: 16 }, { header: 'Team', width: 26 }, { header: 'Place', width: 30 }, { header: 'Applicant', width: 28 }, { header: 'GUC ID', width: 12 }, { header: 'Major', width: 24 }, { header: 'Email', width: 34 }, { header: 'Phone', width: 17 }, { header: '2nd choice', width: 24 }];
+    const list = shown.filter((s) => s.application_id && new Date(s.ends_at).getTime() > Date.now()).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+    const rowOf = (s: InterviewSlot) => { const a = app(s); return [fmtDate(s.starts_at), `${fmtTime(s.starts_at)} – ${fmtTime(s.ends_at)}`, team(s.team_id)?.name ?? '', s.location ?? '', a?.applicant_name ?? '', a?.answers.guc_id ?? '', a?.answers.major ?? '', a?.applicant_email ?? '', a?.applicant_phone ?? '', a?.team_choices[1] ? team(a.team_choices[1])?.name ?? '' : '']; };
+    const sub = (n: number) => `${n} interview${n === 1 ? '' : 's'} booked · exported ${fmtDate(new Date().toISOString(), { year: true })}`;
+    const one = who === 'all' ? null : team(who)?.name ?? 'Team';
+    const sheets = [{ title: one ? `${one} interviews` : 'Interview schedule', subtitle: sub(list.length), sheetName: one ?? 'All interviews', columns, rows: list.map(rowOf) }];
+    if (!one) for (const t of mine) { const l = list.filter((s) => s.team_id === t.id); if (l.length) sheets.push({ title: `${t.name} interviews`, subtitle: sub(l.length), sheetName: t.name, columns, rows: l.map(rowOf) }); }
+    try { await downloadXlsx(`TEDxGUC interviews - ${one ?? 'all teams'}`, sheets); } catch (e) { toast('bad', 'Download failed.', (e as Error).message); }
+  };
   const app = (s: InterviewSlot) => apps.find((a) => a.id === s.application_id);
 
   const remove = async (s: InterviewSlot) => {
@@ -73,6 +85,7 @@ export function InterviewsTab() {
         <div className="flex flex-wrap items-center justify-between gap-s3">
           <div className="flex flex-wrap gap-s2">
             <Chip kind="ok">{booked} booked</Chip>
+            {booked > 0 && <Button small variant="secondary" onClick={download}><Download size={16} aria-hidden="true" />Download Excel</Button>}
             <Chip kind="soft">{free} free</Chip>
           </div>
           <div className="flex items-center gap-s1">

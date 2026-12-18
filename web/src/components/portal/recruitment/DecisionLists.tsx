@@ -2,20 +2,22 @@
 // The three decision lists. Accepted and Rejected show the people the viewer
 // can see; Reallocation shows everyone to the whole board. Only the Chairman
 // and Curators send the emails from here.
-import { Check, Mail, Phone, Send, UserCheck } from 'lucide-react';
+import { Check, Download, Mail, Phone, Send, UserCheck } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePortal } from '@/components/portal/PortalContext';
 import { useToast } from '@/components/Toast';
 import { Button, Chip, EmptyState, Modal, Select, Skeleton } from '@/components/ui';
 import { recruitmentApi } from '@/lib/api/phase2b';
 import { canManageTeam } from '@/lib/roles';
+import { fmtDate } from '@/lib/format';
+import { downloadXlsx } from '@/lib/xlsx';
 import type { Application, ReallocatedApplicant } from '@/lib/types';
 
 type Mode = 'accepted' | 'rejected' | 'reallocation';
 const openStage = (a: Pick<Application, 'stage'>) => ['applied', 'screened', 'interview'].includes(a.stage);
 
 export function DecisionLists({ mode }: { mode: Mode }) {
-  const { me, team, teams } = usePortal();
+  const { me, team, teams, memberName } = usePortal();
   const toast = useToast();
   const lead = me.role === 'chairman' || me.role === 'curator';
   const [apps, setApps] = useState<Application[] | null>(null);
@@ -63,6 +65,34 @@ export function DecisionLists({ mode }: { mode: Mode }) {
     catch (e) { toast('bad', 'That didn’t save.', (e as Error).message); } finally { setBusy(null); }
   };
 
+  // Branded Excel of this list as shown. With All teams, one tab for everyone plus one per team.
+  const download = async () => {
+    const tidy = (s: string) => s.trim().replace(/\s+/g, ' ').replace(/\b\p{Ll}/gu, (c) => c.toUpperCase());
+    const base = [{ header: '#', width: 6 }, { header: 'Name', width: 28 }, { header: 'GUC ID', width: 12 }, { header: 'Major', width: 26 }, { header: 'Email', width: 36 }, { header: 'Phone', width: 17 }, { header: '1st choice', width: 26 }, { header: '2nd choice', width: 26 }];
+    const extra = {
+      accepted: [{ header: 'Accepted into', width: 26 }, { header: 'Accepted by', width: 22 }, { header: 'Decided on', width: 14 }, { header: 'Member', width: 10 }],
+      rejected: [{ header: 'Rejected by', width: 22 }, { header: 'Decided on', width: 14 }, { header: 'Rejection email', width: 16 }],
+      reallocation: [{ header: 'Seen for', width: 26 }, { header: 'Why', width: 40 }, { header: 'Reallocated by', width: 22 }, { header: 'Date', width: 14 }],
+    }[mode];
+    const day = (iso?: string | null) => (iso ? fmtDate(iso) : '');
+    const rowOf = (a: Application | ReallocatedApplicant, i: number) => {
+      const x = a as Application; const r = a as ReallocatedApplicant;
+      const head = [i + 1, tidy(a.applicant_name), a.answers?.guc_id ?? '', a.answers?.major ?? '', a.applicant_email, a.applicant_phone ?? '', name(a.team_choices[0]), name(a.team_choices[1])];
+      if (mode === 'accepted') return [...head, name(x.accepted_team_id ?? x.decision_team_id), x.decision_by ? memberName(x.decision_by) : '', day(x.decision_at), x.stage === 'accepted' ? 'Yes' : 'Not yet'];
+      if (mode === 'rejected') return [...head, x.decision_by ? memberName(x.decision_by) : '', day(x.decision_at), x.rejection_notified_at ? `Sent ${day(x.rejection_notified_at)}` : 'Not sent'];
+      return [...head, name(r.decision_team_id), r.decision_note ?? '', r.decision_by_name ?? '', day(r.decision_at)];
+    };
+    const label = { accepted: 'Accepted', rejected: 'Rejected', reallocation: 'Reallocation' }[mode];
+    const sub = (n: number) => `${n} applicant${n === 1 ? '' : 's'} · exported ${fmtDate(new Date().toISOString(), { year: true })}`;
+    const teamOf = (a: Application | ReallocatedApplicant) => mode === 'accepted' ? (a as Application).accepted_team_id ?? (a as Application).decision_team_id : mode === 'reallocation' ? (a as ReallocatedApplicant).decision_team_id : a.team_choices[0];
+    const sheets = [{ title: teamFilter ? `${name(teamFilter)}: ${label}` : label, subtitle: sub(rows.length), sheetName: teamFilter ? name(teamFilter) : `All ${label.toLowerCase()}`, columns: [...base, ...extra], rows: rows.map(rowOf) }];
+    if (!teamFilter) for (const t of shownTeams) {
+      const list = rows.filter((a) => teamOf(a) === t.id);
+      if (list.length) sheets.push({ title: `${t.name}: ${label}`, subtitle: sub(list.length), sheetName: t.name, columns: [...base, ...extra], rows: list.map(rowOf) });
+    }
+    try { await downloadXlsx(`TEDxGUC ${label.toLowerCase()} - ${teamFilter ? name(teamFilter) : 'all teams'}`, sheets); }
+    catch (e) { toast('bad', 'Download failed.', (e as Error).message); }
+  };
   const loading = mode === 'reallocation' ? moved === null : apps === null;
   const shownTeams = lead || mode === 'reallocation' ? teams : mine;
   const intro = {
@@ -77,6 +107,7 @@ export function DecisionLists({ mode }: { mode: Mode }) {
       <div className="flex flex-wrap items-end gap-s3">
         {shownTeams.length > 1 && <div className="min-w-[220px]"><Select label="Team" value={teamFilter} onChange={(e) => setTeamFilter(e.target.value)}>
           <option value="">All teams</option>{shownTeams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select></div>}
+        {rows.length > 0 && <Button variant="secondary" onClick={download}><Download aria-hidden="true" />Download Excel</Button>}
         {lead && mode === 'accepted' && toMembers.length > 0 && <Button onClick={() => setConfirm('members')}><UserCheck aria-hidden="true" />Make members and send welcome ({toMembers.length})</Button>}
         {lead && mode !== 'accepted' && toEmail.length > 0 && <Button variant="danger" onClick={() => setConfirm('reject')}><Send aria-hidden="true" />Send rejection email ({toEmail.length})</Button>}
       </div>
