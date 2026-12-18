@@ -4,7 +4,7 @@ import { DEMO } from '../env';
 import { db } from '../supabase';
 import type { InterviewAvailability } from '../interview-availability';
 import type {
-  Application, Role, ApplicationView, ApplicationDecisionContext, BoardPlan, Cycle, FileScope, HandoverRow, InterviewScore, InterviewSlot, ScoreInput, LibFile,
+  Application, Role, ApplicationView, ApplicationDecisionContext, Decision, ReallocatedApplicant, BoardPlan, Cycle, FileScope, HandoverRow, InterviewScore, InterviewSlot, ScoreInput, LibFile,
   FormAnswer, Order, OrderMethod, OrderPlaced, OrderView, Package, Position, Question, SalesRow, Stage,
 } from '../types';
 import { friendly, toApiError } from './errors';
@@ -53,6 +53,13 @@ export interface RecruitmentApi {
   releaseRejections(cycleId: string): Promise<number>;
   deleteApplication(id: string): Promise<void>;
   accept(applicationId: string, teamId: string): Promise<{ team: string }>;
+  /** An interview decision: only puts the applicant on a list. null clears it. */
+  setDecision(applicationId: string, decision: Decision | null, teamId?: string | null, note?: string): Promise<void>;
+  reallocationList(): Promise<ReallocatedApplicant[]>;
+  /** Chairman, Curators: one Bcc rejection email to these applicants. */
+  rejectByEmail(ids: string[]): Promise<{ sent: number; skipped: number }>;
+  /** Chairman, Curators: make accepted applicants members and send the welcome emails. */
+  finalizeAccepted(ids: string[]): Promise<{ done: number; failed: number }>;
   decisionContext(applicationId: string): Promise<ApplicationDecisionContext>;
   refer(applicationId: string, teamId: string, notes: string): Promise<void>;
   cvUrl(path: string): Promise<string | null>;
@@ -186,7 +193,7 @@ const liveRecruitment: RecruitmentApi = {
     await run(db().rpc('withdraw_application', { p_status_token: token }));
   },
   async listApplications() {
-    const rows = await run<Application[]>(db().from('applications').select('id, cycle_id, applicant_name, applicant_email, applicant_phone, team_choices, answers, cv_path, stage, accepted_team_id, created_at').order('created_at', { ascending: false }));
+    const rows = await run<Application[]>(db().from('applications').select('id, cycle_id, applicant_name, applicant_email, applicant_phone, team_choices, answers, cv_path, stage, accepted_team_id, created_at, decision, decision_team_id, decision_note, decision_by, decision_at, rejection_notified_at').order('created_at', { ascending: false }));
     const referrals = await db().from('application_referrals').select('application_id, to_team_id');
     if (referrals.error && !(['42P01', 'PGRST205'].includes(referrals.error.code) && referrals.error.message.includes('application_referrals'))) throw toApiError(referrals.error);
     return rows.map((a) => ({ ...a, referred_team_ids: (referrals.data ?? []).filter((r) => r.application_id === a.id).map((r) => r.to_team_id) }));
@@ -198,6 +205,10 @@ const liveRecruitment: RecruitmentApi = {
     return (await invoke<{ emailed: number }>('staff-actions', { action: 'release_rejections', cycle_id: cycleId })).emailed;
   },
   accept: (applicationId, teamId) => invoke('staff-actions', { action: 'accept_application', application_id: applicationId, team_id: teamId }),
+  async setDecision(applicationId, decision, teamId = null, note = '') { await run(db().rpc('set_application_decision', { p_application_id: applicationId, p_decision: decision, p_team_id: teamId, p_note: note })); },
+  async reallocationList() { return (await run<ReallocatedApplicant[] | null>(db().rpc('reallocation_list'))) ?? []; },
+  rejectByEmail: (ids) => invoke('staff-actions', { action: 'reject_bcc', application_ids: ids }),
+  finalizeAccepted: (ids) => invoke('staff-actions', { action: 'finalize_accepted', application_ids: ids }),
   decisionContext: (applicationId) => run(db().rpc('application_decision_context', { p_application_id: applicationId })),
   async refer(applicationId, teamId, notes) {
     await run(db().rpc('refer_application', { p_application_id: applicationId, p_team_id: teamId, p_notes: notes }));

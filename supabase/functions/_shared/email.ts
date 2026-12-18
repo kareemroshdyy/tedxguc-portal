@@ -200,6 +200,21 @@ export async function sendOrientationReminderBcc(organiser: string, students: st
   return sent;
 }
 
+// Rejection: one shared email, the sender in To and the applicants in Bcc
+// (they never see each other), batches of 49 for Resend's 50-recipient cap.
+export async function sendRejectionBcc(sender: string, applicants: string[], cycleName: string) {
+  const mail = layout({ kicker: 'Your application', title: 'Thank you for applying.', preheader: `TEDxGUC ${cycleName}`,
+    intro: [`Thank you for applying to TEDxGUC ${cycleName} and for the time you gave us in your interview.`,
+      'We had many strong applicants and could not offer you a place this time.',
+      'We hope to see you at our events, and we would love to see you apply again next season.'] });
+  let queued = 0;
+  for (let i = 0; i < applicants.length; i += 49) {
+    const batch = applicants.slice(i, i + 49);
+    if (await send(sender, 'Your TEDxGUC application', mail.html, mail.text, [], { bcc: batch, priority: 5 })) queued += batch.length;
+  }
+  return queued;
+}
+
 // A personal-looking email: plain paragraphs, no logo, images, colours or buttons.
 // Gmail tends to file designed emails under Promotions; this one reads like a normal message.
 export async function sendPersonal(to: string, subject: string, text: string, replyTo?: string) {

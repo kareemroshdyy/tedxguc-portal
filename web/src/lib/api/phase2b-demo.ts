@@ -118,7 +118,7 @@ const manageTeam = (u: Me, tid: string | null) => {
   return !!t && (u.role === 'chairman' || (u.role === 'curator' && u.division_id === t.division_id) || (u.role === 'executive' && u.team_id === t.id));
 };
 const manageDivision = (u: Me, did: string | null) => u.role === 'chairman' || (u.role === 'curator' && u.division_id === did);
-const canReview = (u: Me, a: Application) => a.team_choices.some((t) => manageTeam(u, t)) || (s().referrals ?? []).some((r) => r.application_id === a.id && manageTeam(u, r.to_team_id));
+const canReview = (u: Me, a: Application) => a.team_choices.some((t) => manageTeam(u, t)) || (!!a.decision_team_id && manageTeam(u, a.decision_team_id)) || (s().referrals ?? []).some((r) => r.application_id === a.id && manageTeam(u, r.to_team_id));
 const interviewed = (appId: string) => s().slots.some((x) => x.application_id === appId && Date.parse(x.ends_at) <= Date.now());
 const acceptableTeams = (u: Me, a: Application) => fx.teams.filter((t) => manageTeam(u, t.id)
   && (a.team_choices.includes(t.id) || (s().referrals ?? []).some((r) => r.application_id === a.id && r.to_team_id === t.id && r.status === 'pending'))
@@ -313,6 +313,42 @@ export const demoRecruitmentApi: RecruitmentApi = {
     for (const r of s().referrals ?? []) if (r.application_id === applicationId && r.status === 'pending') r.status = r.to_team_id === teamId ? 'accepted' : 'closed';
     save();
     return { team: team(teamId)?.name ?? '' };
+  },
+  async setDecision(applicationId, decision, teamId = null, note = '') {
+    const u = me(); const a = s().apps.find((x) => x.id === applicationId);
+    if (!a) fail('not_found');
+    if (!['applied', 'screened', 'interview'].includes(a!.stage)) fail('application_closed');
+    if (decision && decision !== 'reject' && !fx.teams.some((t) => t.id === teamId)) fail('pick_a_team', 'Pick a team.');
+    const ok = decision === 'accept' ? manageTeam(u, teamId!) && (canReview(u, a!) || a!.decision === 'reallocate') : canReview(u, a!) || (!!a!.decision_team_id && manageTeam(u, a!.decision_team_id));
+    if (!ok) fail('not_allowed');
+    Object.assign(a!, { decision, decision_team_id: decision && decision !== 'reject' ? teamId : null, decision_note: note.trim(), decision_by: decision ? u.id : null, decision_at: decision ? new Date().toISOString() : null });
+    save();
+  },
+  async reallocationList() {
+    if (!['chairman', 'curator', 'executive'].includes(me().role ?? '')) fail('not_allowed');
+    return s().apps.filter((a) => a.decision === 'reallocate' && ['applied', 'screened', 'interview'].includes(a.stage)).map((a) => ({
+      id: a.id, cycle_id: a.cycle_id, applicant_name: a.applicant_name, applicant_email: a.applicant_email, applicant_phone: a.applicant_phone,
+      team_choices: a.team_choices, answers: a.answers, decision_team_id: a.decision_team_id!, decision_note: a.decision_note ?? '',
+      decision_by_name: demoMembers().find((m) => m.user_id === a.decision_by)?.name ?? null, decision_at: a.decision_at!,
+    }));
+  },
+  async rejectByEmail(ids) {
+    const u = me(); if (!['chairman', 'curator'].includes(u.role ?? '')) fail('not_allowed');
+    let sent = 0;
+    for (const a of s().apps.filter((x) => ids.includes(x.id) && (x.decision === 'reject' || x.decision === 'reallocate' || x.stage === 'rejected') && !x.rejection_notified_at)) {
+      if (!canDecide(u, a)) continue;
+      Object.assign(a, { stage: 'rejected', decision: 'reject', decision_team_id: null, rejection_notified_at: new Date().toISOString(), released: true }); sent++;
+    }
+    save(); return { sent, skipped: ids.length - sent };
+  },
+  async finalizeAccepted(ids) {
+    const u = me(); if (!['chairman', 'curator'].includes(u.role ?? '')) fail('not_allowed');
+    let done = 0;
+    for (const a of s().apps.filter((x) => ids.includes(x.id) && x.decision === 'accept' && x.stage !== 'accepted')) {
+      if (!manageTeam(u, a.decision_team_id!)) continue;
+      Object.assign(a, { stage: 'accepted', accepted_team_id: a.decision_team_id }); done++;
+    }
+    save(); return { done, failed: 0 };
   },
   async decisionContext(applicationId) {
     const u = me(); const a = s().apps.find((x) => x.id === applicationId);

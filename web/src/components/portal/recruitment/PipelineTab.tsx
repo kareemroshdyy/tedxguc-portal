@@ -14,6 +14,7 @@ import { fmtDate, fmtRelative } from '@/lib/format';
 import { downloadXlsx } from '@/lib/xlsx';
 import { canManageTeam } from '@/lib/roles';
 import { InterviewSheet } from './InterviewSheet';
+import { DecisionBox, decisionLabel } from './DecisionBox';
 import type { Application, ApplicationDecisionContext, Cycle, InterviewScore, Position, Stage } from '@/lib/types';
 
 const STAGES: { s: Stage; label: string }[] = [
@@ -107,7 +108,7 @@ export function PipelineTab({ decisionsOnly = false }: { decisionsOnly?: boolean
 
   return (
     <div className="grid gap-s4">
-      {decisionsOnly && <p className="text-body-sm text-ink-2">Review applicants and incoming reallocations. Accept an applicant into your team or refer them to another team for review at any time.</p>}
+      {decisionsOnly && <p className="text-body-sm text-ink-2">Open an applicant to Accept, Reject or Reallocate them. Each decision puts them on the Accepted, Rejected or Reallocation list.</p>}
       <div className="grid gap-s3 sm:grid-cols-3">
         <Select label="Round" value={cycleId} onChange={(e) => { setCycleId(e.target.value); setPicked([]); }}>
           {cycles.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -147,7 +148,6 @@ export function PipelineTab({ decisionsOnly = false }: { decisionsOnly?: boolean
         <div className="sticky top-[64px] z-[5] tx-card flex flex-wrap items-center gap-s2" style={{ boxShadow: 'var(--shadow-pop)' }}>
           <span className="text-body-sm font-semibold mr-auto">{picked.length} selected</span>
           {noTime(picked).length > 0 && <Button small variant="secondary" onClick={() => sendLinks(noTime(picked))}><Send aria-hidden="true" />Email booking link ({noTime(picked).length})</Button>}
-          <Button small variant="danger" onClick={() => move(picked, 'rejected')}><X aria-hidden="true" />Reject</Button>
         </div>
       )}
 
@@ -166,7 +166,7 @@ export function PipelineTab({ decisionsOnly = false }: { decisionsOnly?: boolean
                 {a.referred_team_ids?.some((id) => canManageTeam(me, team(id))) && <span className="text-caption text-accent">Reallocation received</span>}
                 <span className="text-caption text-ink-3 truncate">{a.team_choices.map((t, i) => `${i + 1}. ${team(t)?.name}`).join('  ')} · {fmtRelative(a.created_at)}</span>
               </button>
-              {stageChip(a.stage)}
+              <span className="flex flex-wrap justify-end gap-s1">{a.decision && ['applied', 'screened', 'interview'].includes(a.stage) && <span className={`tx-chip ${a.decision === 'accept' ? 'tx-chip--ok' : a.decision === 'reject' ? 'tx-chip--bad' : 'tx-chip--pending'}`}>{decisionLabel(a, (id) => team(id)?.name)}</span>}{stageChip(a.stage)}</span>
             </li>
           ))}
         </ul>
@@ -296,29 +296,7 @@ function ApplicantSheet({ app, positions, decides, onClose, onChanged, onMove, o
         {context?.referrals.length ? <section className="grid gap-s2 border-t border-line pt-s4"><h3 className="h4">Reallocations</h3>{context.referrals.map((r) => <div key={r.id} className="tx-card grid gap-s1"><p className="text-body-sm font-semibold">{team(r.from_team_id)?.name} → {team(r.to_team_id)?.name} · {r.status}</p>{r.notes && <p className="text-body-sm text-ink-2 whitespace-pre-line">{r.notes}</p>}</div>)}</section> : null}
         {contextError && <div role="alert" className="grid gap-s2"><p className="tx-help">{contextError}</p><div><Button small variant="secondary" onClick={loadContext}>Retry decision permissions</Button></div></div>}
         {app.stage === 'accepted' && app.accepted_team_id && canManageTeam(me, team(app.accepted_team_id)) && <Button small variant="secondary" loading={saving} onClick={accept}>Retry team setup / resend access email</Button>}
-        {(decides || me.role === 'executive') && !['accepted', 'withdrawn'].includes(app.stage) && (
-          <section className="grid gap-s2 border-t border-line pt-s4">
-            <h3 className="h4">Interview decision</h3>
-            {!context && !contextError && <p className="text-body-sm text-ink-3">Loading decision permissions…</p>}
-            <div className="grid grid-cols-2 gap-s2">
-              {decides && ['applied', 'screened'].includes(app.stage) && <Button small variant="secondary" onClick={() => onSendLinks([app.id])}><Send aria-hidden="true" />Email booking link</Button>}
-              {decides && app.stage === 'rejected' && <Button small variant="secondary" onClick={() => onMove([app.id], 'interview')}>Bring back to interview</Button>}
-              {app.stage !== 'rejected' && <Button small variant="danger" loading={saving} disabled={saving || (!decides && !acceptable.length)} onClick={reject}><X aria-hidden="true" />Reject</Button>}
-              {acceptable.length > 0 && <Button small disabled={saving} onClick={() => { setAccepting(true); setReferring(false); }}><UserCheck aria-hidden="true" />Accept</Button>}
-              <Button small variant="secondary" disabled={saving || !context || !sourceTeams.length} onClick={() => { setReferring((v) => !v); setAccepting(false); }}>Reallocate</Button>
-            </div>
-            {accepting && (
-              <div className="tx-card tx-card--outline grid gap-s3">
-                <Select label="Into which team?" value={acceptTeam} onChange={(e) => setAcceptTeam(e.target.value)}>
-                  {acceptable.map((t) => <option key={t} value={t}>{team(t)?.name}</option>)}
-                </Select>
-                <p className="text-caption text-ink-3">Accepting adds them directly to the team as an Associate. They receive an email to set up portal access.</p>
-                <Button small loading={saving} disabled={!acceptTeam} onClick={accept}><Check aria-hidden="true" />Accept {app.applicant_name.split(' ')[0]}</Button>
-              </div>
-            )}
-            {referring && <div className="tx-card tx-card--outline grid gap-s3">{referable.length ? <><Select label="Receiving team" value={referTeam} onChange={(e) => setReferTeam(e.target.value)}><option value="">Choose a team</option>{referable.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select><TextArea label="Reallocation notes" maxLength={2000} value={referNotes} onChange={(e) => setReferNotes(e.target.value)} placeholder="Why might this applicant suit the receiving team?" /><p className="text-caption text-ink-3">Their original preferences stay unchanged. The receiving Executive makes the acceptance decision.</p><Button small loading={saving} disabled={!referTeam} onClick={refer}>Send reallocation</Button></> : <p className="text-body-sm text-ink-3">No other destination is available. This applicant has already been referred to the other available teams; see Reallocations above.</p>}</div>}
-          </section>
-        )}
+        {(decides || me.role === 'executive') && <DecisionBox app={app} decides={decides} onChanged={onChanged} onSendLinks={onSendLinks} onBringBack={() => onMove([app.id], 'interview')} />}
       </div>
       {(me.role === 'chairman' || decides) && app.stage !== 'accepted' && (
         <div className="border-t border-line pt-s4 mt-s4">

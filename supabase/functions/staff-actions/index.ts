@@ -6,6 +6,8 @@
 //   POST { action: 'promote_waitlist', event_id }
 //   POST { action: 'application_stage', application_ids, stage }
 //   POST { action: 'release_rejections', cycle_id }
+//   POST { action: 'reject_bcc', application_ids }      Chairman, Curators
+//   POST { action: 'finalize_accepted', application_ids }  Chairman, Curators
 //   POST { action: 'accept_application', application_id, team_id? }
 //   POST { action: 'decide_order', order_id, approve, reason? }
 //   POST { action: 'mark_cash_paid', order_id }
@@ -13,7 +15,7 @@
 import { admin, asUser } from '../_shared/clients.ts';
 import { fromDbError, handle, HttpError, json } from '../_shared/http.ts';
 import {
-  sendApplicationNotice, sendNotice, sendOrientationReminderBcc, sendBoardEmail, sendOrderConfirmed, sendOrderRejected, sendTicket,
+  sendApplicationNotice, sendNotice, sendOrientationReminderBcc, sendRejectionBcc, sendBoardEmail, sendOrderConfirmed, sendOrderRejected, sendTicket,
 } from '../_shared/email.ts';
 import { accountCode, passwordCode } from '../_shared/auth-links.ts';
 import type { ApplicationNotice } from '../_shared/templates.ts';
@@ -155,6 +157,34 @@ Deno.serve(handle(async (req) => {
       if (error) throw fromDbError(error);
       if (cv) await admin.storage.from('applications').remove([cv]).catch((e) => console.error('cv remove', e));
       return json({ ok: true });
+    }
+
+    // Rejected list (and leftover reallocations): one Bcc email to all of them.
+    case 'reject_bcc': {
+      const ids = Array.isArray(body.application_ids) ? body.application_ids : [];
+      const { data, error } = await db.rpc('reject_for_email', { p_ids: ids });
+      if (error) throw fromDbError(error);
+      const rows = data as { email: string; cycle_name: string }[];
+      const emails = [...new Set(rows.map((r) => r.email.toLowerCase()))];
+      const sent = emails.length ? await sendRejectionBcc(auth.user.email ?? 'no-reply@tedxguc.org', emails, rows[0].cycle_name) : 0;
+      return json({ ok: true, sent, skipped: ids.length - rows.length });
+    }
+
+    // Accepted list: make them members of the team they were accepted for,
+    // and send each one the welcome email with their account setup code.
+    case 'finalize_accepted': {
+      const ids = Array.isArray(body.application_ids) ? body.application_ids.slice(0, 100) : [];
+      const { data: apps, error } = await db.from('applications').select('id, decision, decision_team_id, stage').in('id', ids);
+      if (error) throw fromDbError(error);
+      let done = 0; const failed: string[] = [];
+      for (const a of apps ?? []) {
+        if (a.decision !== 'accept' || !a.decision_team_id || a.stage === 'accepted') continue;
+        const { data, error: acceptError } = await db.rpc('accept_application', { p_application_id: a.id, p_team_id: a.decision_team_id });
+        if (acceptError) { failed.push(acceptError.message); continue; }
+        await sendInvite(db, data.invite_id, data.applicant_name).catch((e) => failed.push(String(e)));
+        done++;
+      }
+      return json({ ok: true, done, failed: failed.length });
     }
 
     case 'release_rejections': {
