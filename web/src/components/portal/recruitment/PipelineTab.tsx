@@ -59,6 +59,7 @@ function AllApplicants({ decisionsOnly = false }: { decisionsOnly?: boolean }) {
   const [positions, setPositions] = useState<Position[]>([]);
   const [teamFilter, setTeamFilter] = useState('');
   const [stage, setStage] = useState<Stage | ''>('');
+  const [major, setMajor] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
   const [open, setOpen] = useState<Application | null>(null);
   const [times, setTimes] = useState<Record<string, string>>({});
@@ -77,8 +78,9 @@ function AllApplicants({ decisionsOnly = false }: { decisionsOnly?: boolean }) {
   // A team's list is its first-choice applicants (plus reallocations and people it accepted), never second preferences.
   const apps = useMemo(() => allApps?.filter((a) => [a.team_choices[0], a.accepted_team_id, ...(a.referred_team_ids ?? [])].some((id) => !!id && canManageTeam(me, team(id)))) ?? null, [allApps, me, team]);
   // Sorted by interview time, earliest first; people without a time after them, newest first.
-  const shown = (apps ?? []).filter((a) => (!cycleId || a.cycle_id === cycleId) && (!teamFilter || inTeam(a, teamFilter)) && (!stage || stageOf(a) === stage)).sort((a, b) => { const x = times[a.id], y = times[b.id]; if (x && y && x !== y) return x < y ? -1 : 1; if (!!x !== !!y) return x ? -1 : 1; return b.created_at.localeCompare(a.created_at); });
-  const count = (s: Stage) => (apps ?? []).filter((a) => (!cycleId || a.cycle_id === cycleId) && (!teamFilter || inTeam(a, teamFilter)) && stageOf(a) === s).length;
+  const shown = (apps ?? []).filter((a) => (!cycleId || a.cycle_id === cycleId) && (!teamFilter || inTeam(a, teamFilter)) && (!stage || stageOf(a) === stage) && (!major || (a.answers.major ?? '') === major)).sort((a, b) => { const x = times[a.id], y = times[b.id]; if (x && y && x !== y) return x < y ? -1 : 1; if (!!x !== !!y) return x ? -1 : 1; return b.created_at.localeCompare(a.created_at); });
+  const majors = useMemo(() => [...new Set((apps ?? []).filter((a) => !cycleId || a.cycle_id === cycleId).map((a) => (a.answers.major ?? '').trim()).filter(Boolean))].sort(), [apps, cycleId]);
+  const count = (s: Stage) => (apps ?? []).filter((a) => (!cycleId || a.cycle_id === cycleId) && (!teamFilter || inTeam(a, teamFilter)) && (!major || (a.answers.major ?? '') === major) && stageOf(a) === s).length;
   const heldRejections = (apps ?? []).filter((a) => a.cycle_id === cycleId && a.stage === 'rejected').length;
   const cycle = cycles.find((c) => c.id === cycleId);
 
@@ -108,7 +110,7 @@ function AllApplicants({ decisionsOnly = false }: { decisionsOnly?: boolean }) {
     const rowsOf = (list: Application[]) => list.map((a, i) => [i + 1, tidy(a.applicant_name), a.answers.guc_id ?? '', a.answers.major ?? '', a.applicant_email, a.applicant_phone ?? '',
       team(a.team_choices[0])?.name ?? '', a.team_choices[1] ? team(a.team_choices[1])?.name ?? '' : '', stageName(stageOf(a)), a.accepted_team_id ? team(a.accepted_team_id)?.name ?? '' : '', fmtDate(a.created_at)]);
     const round = cycle?.name ?? 'Round';
-    const sub = (n: number) => `${round}${stage ? ` · ${stageName(stage)}` : ''} · ${n} applicant${n === 1 ? '' : 's'} · exported ${fmtDate(new Date().toISOString(), { year: true })}`;
+    const sub = (n: number) => `${round}${stage ? ` · ${stageName(stage)}` : ''}${major ? ` · ${major}` : ''} · ${n} applicant${n === 1 ? '' : 's'} · exported ${fmtDate(new Date().toISOString(), { year: true })}`;
     const one = teamFilter ? team(teamFilter)?.name ?? 'Team' : null;
     const sheets = [{ title: one ? `${one} applicants` : 'Applicants', subtitle: sub(shown.length), sheetName: one ?? 'All applicants', columns, rows: rowsOf(shown) }];
     if (!teamFilter && visibleTeams.length > 1) {
@@ -128,7 +130,7 @@ function AllApplicants({ decisionsOnly = false }: { decisionsOnly?: boolean }) {
   return (
     <div className="grid gap-s4">
       {decisionsOnly && <p className="text-body-sm text-ink-2">Open an applicant to Accept, Reject or Reallocate them. Each decision puts them on the Accepted, Rejected or Reallocation list.</p>}
-      <div className="grid gap-s3 sm:grid-cols-3">
+      <div className="grid gap-s3 sm:grid-cols-2 lg:grid-cols-4">
         <Select label="Round" value={cycleId} onChange={(e) => { setCycleId(e.target.value); setPicked([]); }}>
           {cycles.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </Select>
@@ -139,6 +141,9 @@ function AllApplicants({ decisionsOnly = false }: { decisionsOnly?: boolean }) {
         )}
         <Select label="Stage" value={stage} onChange={(e) => setStage(e.target.value as Stage | '')}>
           <option value="">All stages</option>{STAGES.map((s) => <option key={s.s} value={s.s}>{s.label} ({count(s.s)})</option>)}
+        </Select>
+        <Select label="Major" value={major} onChange={(e) => setMajor(e.target.value)}>
+          <option value="">All majors</option>{majors.map((m) => <option key={m} value={m}>{m}</option>)}
         </Select>
       </div>
       {shown.length > 0 && (
