@@ -6,14 +6,13 @@
 import { useState } from 'react';
 import { PageTitle } from '@/components/Brand';
 import { usePortal } from '@/components/portal/PortalContext';
-import { DecisionLists } from '@/components/portal/recruitment/DecisionLists';
 import { InterviewsTab } from '@/components/portal/recruitment/InterviewsTab';
 import { OrientationTab } from '@/components/portal/recruitment/OrientationTab';
 import { PipelineTab } from '@/components/portal/recruitment/PipelineTab';
 import { RoundsTab } from '@/components/portal/recruitment/RoundsTab';
 import { EmptyState, Segmented } from '@/components/ui';
 
-type Tab = 'pipeline' | 'decisions' | 'accepted' | 'rejected' | 'reallocation' | 'interviews' | 'orientation' | 'rounds';
+type Tab = 'pipeline' | 'decisions' | 'interviews' | 'orientation' | 'rounds';
 
 export default function RecruitmentPage() {
   const { me } = usePortal();
@@ -21,7 +20,6 @@ export default function RecruitmentPage() {
   const tabs: { value: Tab; label: string }[] = [];
   if (lead) tabs.push({ value: 'pipeline', label: 'Applicants' });
   if (me.role === 'executive') tabs.push({ value: 'decisions', label: 'Applicants' });
-  if (lead || me.role === 'executive') tabs.push({ value: 'accepted', label: 'Accepted' }, { value: 'rejected', label: 'Rejected' }, { value: 'reallocation', label: 'Reallocation' });
   if (lead || me.role === 'executive') tabs.push({ value: 'interviews', label: me.role === 'executive' ? 'My availability' : 'Interview times' });
   if (lead || me.role === 'executive') tabs.push({ value: 'orientation', label: 'Orientation' });
   if (me.role === 'chairman') tabs.push({ value: 'rounds', label: 'Rounds' });
@@ -32,10 +30,9 @@ export default function RecruitmentPage() {
   return (
     <>
       <PageTitle label={`Recruitment · ${scope ?? ''}`} title={tabs.find((t) => t.value === tab)?.label ?? 'Recruitment'} />
-      {tabs.length > 1 && <div className="mb-s5 overflow-x-auto -mx-s4 px-s4"><div className="min-w-[640px] max-w-[900px]"><Segmented label="Recruitment view" value={tab!} onChange={setTab} options={tabs} /></div></div>}
+      {tabs.length > 1 && <div className="mb-s5 overflow-x-auto -mx-s4 px-s4"><div className="min-w-[440px] max-w-[640px]"><Segmented label="Recruitment view" value={tab!} onChange={setTab} options={tabs} /></div></div>}
       {tab === 'pipeline' && <PipelineTab />}
       {tab === 'decisions' && <PipelineTab decisionsOnly />}
-      {(tab === 'accepted' || tab === 'rejected' || tab === 'reallocation') && <DecisionLists key={tab} mode={tab} />}
       {tab === 'interviews' && <InterviewsTab />}
       {tab === 'orientation' && <OrientationTab />}
       {tab === 'rounds' && <RoundsTab />}

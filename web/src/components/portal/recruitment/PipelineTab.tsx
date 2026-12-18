@@ -8,13 +8,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { usePortal } from '@/components/portal/PortalContext';
 import { useToast } from '@/components/Toast';
-import { Button, Chip, EmptyState, Modal, Select, Skeleton, TextArea, TextInput } from '@/components/ui';
+import { Button, Chip, EmptyState, Modal, Segmented, Select, Skeleton, TextArea, TextInput } from '@/components/ui';
 import { recruitmentApi } from '@/lib/api/phase2b';
 import { fmtDate, fmtRelative } from '@/lib/format';
 import { downloadXlsx } from '@/lib/xlsx';
 import { canManageTeam } from '@/lib/roles';
 import { InterviewSheet } from './InterviewSheet';
 import { DecisionBox, decisionLabel } from './DecisionBox';
+import { DecisionLists } from './DecisionLists';
 import type { Application, ApplicationDecisionContext, Cycle, InterviewScore, Position, Stage } from '@/lib/types';
 
 const STAGES: { s: Stage; label: string }[] = [
@@ -34,7 +35,22 @@ export function stageChip(s: Stage) {
   return <Chip kind={k}>{w}</Chip>;
 }
 
+// Applicants, with the decision lists as views inside it.
+type View = 'all' | 'accepted' | 'rejected' | 'reallocation';
 export function PipelineTab({ decisionsOnly = false }: { decisionsOnly?: boolean }) {
+  const [view, setView] = useState<View>('all');
+  return (
+    <div className="grid gap-s4">
+      <div className="overflow-x-auto -mx-s4 px-s4"><div className="min-w-[420px] max-w-[560px]">
+        <Segmented label="Applicants view" value={view} onChange={setView}
+          options={[{ value: 'all', label: 'All' }, { value: 'accepted', label: 'Accepted' }, { value: 'rejected', label: 'Rejected' }, { value: 'reallocation', label: 'Reallocation' }]} />
+      </div></div>
+      {view === 'all' ? <AllApplicants decisionsOnly={decisionsOnly} /> : <DecisionLists key={view} mode={view} />}
+    </div>
+  );
+}
+
+function AllApplicants({ decisionsOnly = false }: { decisionsOnly?: boolean }) {
   const { me, team, teams } = usePortal();
   const toast = useToast();
   const [cycles, setCycles] = useState<Cycle[]>([]);
