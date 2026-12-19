@@ -239,3 +239,91 @@ body:has(.tx-shell) .tx-modal { border-radius: 28px 28px 0 0; }
 .profile-cover[style*="url("]::after { display: none; }
 .profile-cover__btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: rgba(0, 0, 0, .45); color: #fff; font: 600 13px/1 var(--font-sans); cursor: pointer; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .profile-cover__btn:hover { background: rgba(0, 0, 0, .6); }
+
+/* ---------------------------------------------------------------------
+   Mail: Outlook-style three panes (folders · list · reading pane).
+   Phones show one pane at a time: list, then the message or composer.
+   --------------------------------------------------------------------- */
+.mail-wrap { container-type: inline-size; }
+.mail { display: grid; grid-template-columns: 200px minmax(260px, 340px) minmax(0, 1fr); height: calc(100dvh - 120px); min-height: 520px;
+  border: 1px solid var(--panel-line); border-radius: 14px; overflow: hidden; background: var(--panel); }
+.mail__folders { border-right: 1px solid var(--panel-line); padding: 14px 10px; display: grid; align-content: start; gap: 12px; background: var(--canvas); }
+.mail__new { width: 100%; justify-content: center; }
+.mail__folders nav { display: grid; gap: 2px; }
+.mail__folder { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-2); font: 500 14px/1.2 var(--font-sans); cursor: pointer; text-align: left; }
+.mail__folder span { flex: 1; }
+.mail__folder b { font-size: 12px; color: var(--accent); }
+.mail__folder:hover { background: var(--surface-2); color: var(--ink); }
+.mail__folder.is-on { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--ink); font-weight: 650; }
+.mail__list { border-right: 1px solid var(--panel-line); display: flex; flex-direction: column; min-height: 0; }
+.mail__listhead { padding: 14px 14px 10px; display: grid; gap: 10px; border-bottom: 1px solid var(--panel-line); }
+.mail__listhead h1 { font: 700 18px/1.2 var(--font-sans); margin: 0; }
+.mail__listhead input { width: 100%; height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--panel-line); background: var(--canvas); color: var(--ink); font: 400 14px var(--font-sans); }
+.mail__list ul { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
+.mail__empty { padding: 24px 16px; color: var(--ink-3); font-size: 14px; }
+.mail__item { display: flex; gap: 10px; width: 100%; padding: 11px 14px; border: 0; border-bottom: 1px solid var(--panel-line); border-left: 3px solid transparent; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
+.mail__item:hover { background: var(--surface-2); }
+.mail__item.is-open { background: color-mix(in srgb, var(--accent) 10%, transparent); border-left-color: var(--accent); }
+
+.mail__item.is-unread .mail__who, .mail__item.is-unread .mail__subject { font-weight: 700; }
+.mail__item.is-unread .mail__avatar { box-shadow: 0 0 0 2px var(--accent); }
+.mail__avatar { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); color: var(--ink-2); font: 650 12px var(--font-sans); }
+.mail__avatar--lg { width: 42px; height: 42px; font-size: 14px; background: var(--accent); color: #fff; }
+.mail__meta { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.mail__line { display: flex; gap: 8px; justify-content: space-between; align-items: baseline; }
+.mail__who { font: 500 14px/1.3 var(--font-sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mail__line time { flex: none; font-size: 12px; color: var(--ink-3); }
+.mail__subject { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mail__preview { font-size: 13px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mail__pane { min-width: 0; overflow-y: auto; display: flex; flex-direction: column; }
+.mail__nothing { margin: auto; display: grid; justify-items: center; gap: 10px; color: var(--ink-3); }
+.mail__back { display: none; }
+.mail__read { padding: 22px 26px; display: grid; gap: 16px; align-content: start; }
+.mail__read h2 { font: 700 21px/1.25 var(--font-sans); margin: 0; }
+.mail__from { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+.mail__from > .min-w-0 { flex: 1 1 220px; }
+.mail__addr { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
+.mail__addr a { display: inline-flex; align-items: center; gap: 5px; color: inherit; }
+.mail__when { font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+.mail__actions { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 14px; border-bottom: 1px solid var(--panel-line); }
+.mail__body { white-space: pre-line; font-size: 15px; line-height: 1.6; color: var(--ink); }
+
+.mail-compose { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.mail-compose__bar { display: flex; align-items: center; gap: 8px; padding: 12px 18px; border-bottom: 1px solid var(--panel-line); }
+.mail-compose__hint { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ink-3); }
+.mail-row { display: flex; align-items: center; gap: 10px; padding: 0 18px; min-height: 44px; border-bottom: 1px solid var(--panel-line); }
+.mail-row__label { flex: none; width: 58px; font-size: 13px; color: var(--ink-3); }
+.mail-row__field { flex: 1; min-width: 0; display: flex; }
+.mail-row__field input, .mail-row__field select { flex: 1; min-width: 0; height: 42px; border: 0; background: transparent; color: var(--ink); font: 400 14px var(--font-sans); outline: none; }
+.mail-row__field select option { background: var(--panel); }
+.mail-row__more { border: 0; background: transparent; color: var(--ink-2); font-size: 13px; cursor: pointer; }
+.mail-compose__body { flex: 1; min-height: 260px; padding: 16px 18px; border: 0; resize: none; background: transparent; color: var(--ink); font: 400 15px/1.6 var(--font-sans); outline: none; }
+.mail-compose__foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 18px; border-top: 1px solid var(--panel-line); font-size: 12px; color: var(--ink-3); }
+.mail-compose__check { display: inline-flex; align-items: center; gap: 7px; color: var(--ink-2); cursor: pointer; }
+
+/* Medium width: folders become an icon rail. */
+@container (max-width: 1020px) {
+  .mail { grid-template-columns: 58px minmax(250px, 320px) minmax(0, 1fr); }
+  .mail__folders { padding: 12px 8px; }
+  .mail__new { padding: 0; width: 40px; height: 40px; justify-self: center; font-size: 0; gap: 0; }
+  .mail__folder { justify-content: center; position: relative; }
+  .mail__folder span { display: none; }
+  .mail__folder b { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; border-radius: 8px; background: var(--accent); color: #fff; font-size: 10px; display: grid; place-items: center; padding: 0 4px; }
+}
+/* Narrow: one pane at a time, like Outlook on a phone. */
+@container (max-width: 760px) {
+  .mail { display: block; height: auto; min-height: 0; border: 0; border-radius: 0; background: transparent; }
+  .mail__folders { border: 0; background: transparent; padding: 0 0 10px; }
+  .mail__folders nav { display: flex; overflow-x: auto; gap: 6px; }
+  .mail__folder { width: auto; flex: none; padding: 8px 12px; border: 1px solid var(--panel-line); border-radius: 999px; }
+  .mail__folder span { display: inline; }
+  .mail__folder b { position: static; }
+  .mail__new { width: 100%; height: auto; padding: 10px; font-size: 14px; gap: 8px; }
+  .mail__list { border: 1px solid var(--panel-line); border-radius: 12px; background: var(--panel); overflow: hidden; }
+  .mail__pane { display: none; border: 1px solid var(--panel-line); border-radius: 12px; background: var(--panel); }
+  .mail--reading .mail__folders, .mail--reading .mail__list { display: none; }
+  .mail--reading .mail__pane { display: flex; }
+  .mail__back { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--ink-2); padding: 12px 16px 0; font-size: 14px; cursor: pointer; }
+  .mail__read { padding: 12px 16px 20px; }
+  .mail-row { padding: 0 12px; } .mail-compose__bar, .mail-compose__body, .mail-compose__foot { padding-left: 12px; padding-right: 12px; }
+}
