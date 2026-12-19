@@ -200,13 +200,19 @@ export async function sendOrientationReminderBcc(organiser: string, students: st
   return sent;
 }
 
+// The rejection email's wording, used by the send and by its preview.
+export function rejectionEmail() {
+  return layout({ kicker: 'Your application', title: 'Thank You For Applying!', preheader: 'An update on your TEDxGUC application',
+    greeting: 'Dear Applicant,',
+    intro: ['Thank you for the genuine time and effort you put into applying for TEDxGUC. After careful consideration and a very tough selection process, we regret to let you know that we won’t be moving forward with your application for this year.',
+      'Thank you again for wanting to be part of what we’re building. You’re always part of the TEDxGUC community, and we’d love to welcome you at our upcoming events this year. Wishing you all the best!'],
+    after: ['Best,', 'TEDxGUC’27'] });
+}
 // Rejection: one shared email, the sender in To and the applicants in Bcc
 // (they never see each other), batches of 49 for Resend's 50-recipient cap.
 export async function sendRejectionBcc(sender: string, applicants: string[], cycleName: string) {
-  const mail = layout({ kicker: 'Your application', title: 'Thank you for applying.', preheader: `TEDxGUC ${cycleName}`,
-    intro: [`Thank you for applying to TEDxGUC ${cycleName} and for the time you gave us in your interview.`,
-      'We had many strong applicants and could not offer you a place this time.',
-      'We hope to see you at our events, and we would love to see you apply again next season.'] });
+  void cycleName;
+  const mail = rejectionEmail();
   let queued = 0;
   for (let i = 0; i < applicants.length; i += 49) {
     const batch = applicants.slice(i, i + 49);
