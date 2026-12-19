@@ -25,10 +25,12 @@ export default function InboxPage() {
   const [status, setStatus] = useState<Status>('new');
   const [busy, setBusy] = useState<string | null>(null);
   const writer = seesContactInquiries(me); // Chairman and Curators send from the portal
-  const [box, setBox] = useState<'messages' | 'sent'>('messages');
+  const [box, setBox] = useState<'messages' | 'replies' | 'sent'>('messages');
+  const [replies, setReplies] = useState<MailMessage[] | null>(null);
   const [sent, setSent] = useState<MailMessage[] | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
-  const loadSent = useCallback(() => { mailApi.sent().then(setSent).catch(() => setSent([])); }, []);
+  const loadSent = useCallback(() => { mailApi.sent().then(setSent).catch(() => setSent([])); mailApi.replies().then(setReplies).catch(() => setReplies([])); }, []);
+  const unread = (replies ?? []).filter((r) => !r.read_at).length;
   useEffect(() => { if (writer) loadSent(); }, [writer, loadSent]);
 
   const load = useCallback(() => { adminApi.listInquiries().then(setRows).catch(() => setRows([])); }, []);
@@ -54,11 +56,11 @@ export default function InboxPage() {
     <>
       <PageTitle label={both ? 'Inbox' : seesPartnerInquiries(me) ? 'Inbox · Partner leads' : 'Inbox · Contact'} count={newCount} title={writer ? 'Mail' : 'Messages'} />
       {writer && <div className="flex flex-wrap items-center gap-s3 mb-s4">
-        <div className="w-full sm:w-[300px]"><Segmented label="Mailbox" value={box} onChange={setBox} options={[{ value: 'messages', label: 'Website messages' }, { value: 'sent', label: 'Sent' }]} /></div>
+        <div className="w-full sm:w-[420px]"><Segmented label="Mailbox" value={box} onChange={setBox} options={[{ value: 'messages', label: 'Website messages' }, { value: 'replies', label: unread ? `Replies (${unread})` : 'Replies' }, { value: 'sent', label: 'Sent' }]} /></div>
         <Button onClick={() => setDraft({})}><PenSquare size={16} aria-hidden="true" />New email</Button>
       </div>}
       <MailComposer draft={draft} onClose={() => setDraft(null)} onSent={() => { load(); loadSent(); }} />
-      {writer && box === 'sent' ? <SentList rows={sent} name={memberName} /> : <>
+      {writer && box === 'replies' ? <ReplyList rows={replies} sent={sent ?? []} onReply={setDraft} onRead={loadSent} /> : writer && box === 'sent' ? <SentList rows={sent} name={memberName} /> : <>
       <div className="flex flex-wrap gap-s3 mb-s5">
         <div className="w-full sm:w-[260px]"><Segmented label="Status" value={status} onChange={setStatus} options={[{ value: 'new', label: `New (${newCount})` }, { value: 'handled', label: 'Handled' }]} /></div>
         {both && <div className="w-full sm:w-[340px]"><Segmented label="Kind" value={kind} onChange={setKind} options={[{ value: 'all', label: 'All' }, { value: 'partner', label: 'Partners' }, { value: 'contact', label: 'Contact' }]} /></div>}
@@ -116,6 +118,33 @@ function SentList({ rows, name }: { rows: MailMessage[] | null; name: (id: strin
           {open === m.id && <p className="whitespace-pre-line text-body-sm text-ink-2 border-t border-line pt-s2">{m.body}</p>}
         </li>
       ))}
+    </ul>
+  );
+}
+
+function ReplyList({ rows, sent, onReply, onRead }: { rows: MailMessage[] | null; sent: MailMessage[]; onReply: (d: Draft) => void; onRead: () => void }) {
+  const [open, setOpen] = useState<string | null>(null);
+  if (!rows) return <Skeleton h={240} />;
+  if (!rows.length) return <EmptyState title="No replies yet">When someone replies to an email sent from the portal, it shows here.</EmptyState>;
+  const toggle = (m: MailMessage) => { setOpen(open === m.id ? null : m.id); if (!m.read_at) void mailApi.markRead(m.id).then(onRead).catch(() => {}); };
+  return (
+    <ul className="grid gap-s2 max-w-[820px]">
+      {rows.map((m) => {
+        const orig = sent.find((s) => s.id === m.reply_to_id);
+        const who = (m.from_address.match(/<([^>]+)>/)?.[1] ?? m.from_address).trim();
+        return (
+          <li key={m.id} className="tx-card grid gap-s2">
+            <button type="button" className="grid gap-s1 text-left bg-transparent border-0 p-0 cursor-pointer text-ink" onClick={() => toggle(m)}>
+              <span className="flex flex-wrap justify-between gap-s2"><span className={m.read_at ? '' : 'font-semibold'}>{m.read_at ? '' : '● '}{m.subject}</span><span className="caption tx-faint" title={fmtDateTime(m.created_at)}>{fmtRelative(m.created_at)}</span></span>
+              <span className="text-caption text-ink-3 [overflow-wrap:anywhere]">From {m.from_address}{orig ? ` · reply to your email from ${orig.from_address}` : ''}</span>
+            </button>
+            {open === m.id && <>
+              <p className="whitespace-pre-line text-body-sm text-ink-2 border-t border-line pt-s2">{m.body}</p>
+              <div><Button small variant="secondary" onClick={() => onReply({ to: who, subject: /^re:/i.test(m.subject) ? m.subject : `Re: ${m.subject}`, from: orig?.from_address, message: '\n\n---\n' + m.body.slice(0, 2000) })}><Reply size={16} aria-hidden="true" />Reply</Button></div>
+            </>}
+          </li>
+        );
+      })}
     </ul>
   );
 }

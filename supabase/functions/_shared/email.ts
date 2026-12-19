@@ -253,5 +253,5 @@ export async function sendPortalMail(m: { from: string; label: string; to: strin
     ? layout({ kicker: 'TEDxGUC', title: m.subject, intro: paragraphs.map((p) => p.replace(/\n/g, ' ')), after: m.signature }).html
     : `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#222">${paragraphs.map((p) => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('')}<p style="color:#555">${m.signature.map(esc).join('<br>')}</p></div>`;
   return send(m.to[0], m.subject, html, m.branded ? layout({ kicker: 'TEDxGUC', title: m.subject, intro: paragraphs, after: m.signature }).text : text, [],
-    { from: `${m.label} <${m.from}>`, replyTo: m.from, cc: [...m.to.slice(1), ...m.cc], bcc: m.bcc, priority: 1 });
+    { from: `${m.label} <${m.from}>`, replyTo: Deno.env.get('MAIL_REPLY_TO') || m.from, cc: [...m.to.slice(1), ...m.cc], bcc: m.bcc, priority: 1 });
 }

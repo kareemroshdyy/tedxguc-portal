@@ -55,3 +55,7 @@ verify_jwt = true
 # Woken by pg_cron. No input, no output: sends only what is already queued.
 [functions.email-worker]
 verify_jwt = false
+
+# Resend calls this for each received email; it checks Resend's signature itself.
+[functions.mail-inbound]
+verify_jwt = false
