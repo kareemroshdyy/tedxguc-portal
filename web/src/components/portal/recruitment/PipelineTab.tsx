@@ -82,6 +82,7 @@ function AllApplicants({ decisionsOnly = false }: { decisionsOnly?: boolean }) {
   const apps = useMemo(() => allApps?.filter((a) => [a.team_choices[0], me.role === 'executive' ? a.team_choices[1] : null, a.accepted_team_id, ...(a.referred_team_ids ?? [])].some((id) => !!id && canManageTeam(me, team(id)))) ?? null, [allApps, me, team]);
   // Sorted by interview time, earliest first; people without a time after them, newest first.
   const secondOk = (a: Application) => !second || (second === 'none' ? !a.team_choices[1] : a.team_choices[1] === second);
+  const base = (apps ?? []).filter((a) => (!cycleId || a.cycle_id === cycleId) && (!teamFilter || inTeam(a, teamFilter)) && (!major || (a.answers.major ?? '') === major) && secondOk(a));
   const shown = (apps ?? []).filter((a) => (!cycleId || a.cycle_id === cycleId) && (!teamFilter || inTeam(a, teamFilter)) && (!stage || stageOf(a) === stage) && (!major || (a.answers.major ?? '') === major) && secondOk(a)).sort((a, b) => { const x = times[a.id], y = times[b.id]; if (x && y && x !== y) return x < y ? -1 : 1; if (!!x !== !!y) return x ? -1 : 1; return b.created_at.localeCompare(a.created_at); });
   const majors = useMemo(() => [...new Set((apps ?? []).filter((a) => !cycleId || a.cycle_id === cycleId).map((a) => (a.answers.major ?? '').trim()).filter(Boolean))].sort(), [apps, cycleId]);
   const count = (s: Stage) => (apps ?? []).filter((a) => (!cycleId || a.cycle_id === cycleId) && (!teamFilter || inTeam(a, teamFilter)) && (!major || (a.answers.major ?? '') === major) && secondOk(a) && stageOf(a) === s).length;
@@ -161,11 +162,18 @@ function AllApplicants({ decisionsOnly = false }: { decisionsOnly?: boolean }) {
         </div>
       )}
 
-      <div className="grid grid-cols-3 gap-s2" aria-label="Stage counts">
-        {STAGES.slice(0, 3).map((s) => (
-          <button key={s.s} className={`tx-card tx-kpi text-left cursor-pointer ${stage === s.s ? 'tx-card--outline' : ''}`} onClick={() => setStage(stage === s.s ? '' : s.s)} style={{ padding: 12 }}>
-            <span className="tx-label">{s.label}</span><span className="stat tx-num" style={{ fontSize: 32 }}>{count(s.s)}</span>
-          </button>
+      {/* Totals for the round and filters above (not the Stage filter). Accepted and Rejected count the interview decisions. */}
+      <div className="grid grid-cols-3 sm:grid-cols-5 gap-s2" aria-label="Counts">
+        {[
+          { label: 'Total', n: base.length, tone: '' },
+          { label: 'Accepted', n: base.filter((a) => a.decision === 'accept' || a.stage === 'accepted').length, tone: 'var(--ok)' },
+          { label: 'Rejected', n: base.filter((a) => (a.decision === 'reject' && a.stage !== 'accepted') || a.stage === 'rejected').length, tone: 'var(--bad)' },
+          { label: 'Reallocated', n: base.filter((a) => a.decision === 'reallocate' && !['accepted', 'rejected'].includes(a.stage)).length, tone: 'var(--warn-ink)' },
+          { label: 'No decision', n: base.filter((a) => !a.decision && !['accepted', 'rejected', 'withdrawn'].includes(a.stage)).length, tone: '' },
+        ].map((c) => (
+          <div key={c.label} className="tx-card tx-kpi" style={{ padding: 12 }}>
+            <span className="tx-label">{c.label}</span><span className="stat tx-num" style={{ fontSize: 30, color: c.tone || undefined }}>{c.n}</span>
+          </div>
         ))}
       </div>
 
