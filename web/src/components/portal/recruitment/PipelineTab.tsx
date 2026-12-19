@@ -16,6 +16,7 @@ import { canManageTeam } from '@/lib/roles';
 import { InterviewSheet } from './InterviewSheet';
 import { DecisionBox, decisionLabel } from './DecisionBox';
 import { DecisionLists } from './DecisionLists';
+import { AddApplicant } from './AddApplicant';
 import type { Application, ApplicationDecisionContext, Cycle, InterviewScore, Position, Stage } from '@/lib/types';
 
 const STAGES: { s: Stage; label: string }[] = [
@@ -152,9 +153,10 @@ function AllApplicants({ decisionsOnly = false }: { decisionsOnly?: boolean }) {
           <option value="">Any</option>{teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}<option value="none">No 2nd preference</option>
         </Select>
       </div>
-      {shown.length > 0 && (
+      {(
         <div className="flex flex-wrap items-center gap-s3 -mt-s1">
-          <Button small variant="secondary" onClick={download}><Download size={16} aria-hidden="true" />Download Excel</Button>
+          <AddApplicant cycleId={cycleId} onAdded={load} />
+          {shown.length > 0 && <Button small variant="secondary" onClick={download}><Download size={16} aria-hidden="true" />Download Excel</Button>}
           <span className="text-caption text-ink-3">{teamFilter ? `${team(teamFilter)?.name} only` : visibleTeams.length > 1 ? 'All applicants, plus a tab for each team' : 'Your applicants'}{stage ? `, ${STAGES.find((x) => x.s === stage)?.label}` : ''} · {shown.length}</span>
         </div>
       )}

@@ -60,6 +60,8 @@ export interface RecruitmentApi {
   rejectByEmail(ids: string[]): Promise<{ sent: number; skipped: number }>;
   /** Chairman, Curators: make accepted applicants members and send the welcome emails. */
   finalizeAccepted(ids: string[]): Promise<{ done: number; failed: number }>;
+  /** Add an applicant by hand (walk-ins); optionally books a free time of their first team. */
+  addApplicant(input: { cycle_id: string; name: string; email: string; phone: string; guc_id: string; major: string; team_ids: string[]; slot_id?: string | null }): Promise<string>;
   decisionContext(applicationId: string): Promise<ApplicationDecisionContext>;
   refer(applicationId: string, teamId: string, notes: string): Promise<void>;
   cvUrl(path: string): Promise<string | null>;
@@ -209,6 +211,7 @@ const liveRecruitment: RecruitmentApi = {
   async reallocationList() { return (await run<ReallocatedApplicant[] | null>(db().rpc('reallocation_list'))) ?? []; },
   rejectByEmail: (ids) => invoke('staff-actions', { action: 'reject_bcc', application_ids: ids }),
   finalizeAccepted: (ids) => invoke('staff-actions', { action: 'finalize_accepted', application_ids: ids }),
+  async addApplicant(i) { return run<string>(db().rpc('add_applicant', { p_cycle_id: i.cycle_id, p_name: i.name, p_email: i.email, p_phone: i.phone, p_guc_id: i.guc_id, p_major: i.major, p_team_choices: i.team_ids, p_slot_id: i.slot_id ?? null })); },
   decisionContext: (applicationId) => run(db().rpc('application_decision_context', { p_application_id: applicationId })),
   async refer(applicationId, teamId, notes) {
     await run(db().rpc('refer_application', { p_application_id: applicationId, p_team_id: teamId, p_notes: notes }));

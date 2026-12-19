@@ -341,6 +341,17 @@ export const demoRecruitmentApi: RecruitmentApi = {
     }
     save(); return { sent, skipped: ids.length - sent };
   },
+  async addApplicant(i) {
+    const u = me(); const st = s();
+    if (!['chairman', 'curator', 'executive'].includes(u.role ?? '') || !manageTeam(u, i.team_ids[0])) fail('not_allowed');
+    const email = i.email.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) fail('invalid_email');
+    if (st.apps.some((a) => a.cycle_id === i.cycle_id && a.applicant_email === email)) fail('already_applied');
+    const id = rid('a');
+    st.apps.unshift({ id, cycle_id: i.cycle_id, applicant_name: i.name.trim(), applicant_email: email, applicant_phone: i.phone || null, team_choices: i.team_ids, answers: { guc_id: i.guc_id, major: i.major }, cv_path: null, stage: i.slot_id ? 'interview' : 'applied', accepted_team_id: null, created_at: new Date().toISOString(), token: rid('t') } as App);
+    if (i.slot_id) { const x = st.slots.find((y) => y.id === i.slot_id); if (!x || x.application_id) fail('slot_taken'); x!.application_id = id; }
+    save(); return id;
+  },
   async finalizeAccepted(ids) {
     const u = me(); if (!['chairman', 'curator'].includes(u.role ?? '')) fail('not_allowed');
     let done = 0;
