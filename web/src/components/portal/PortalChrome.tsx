@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Lockup } from '@/components/Brand';
-import { canLeadOperations, canManageSignUps, canOpenInbox, canOpenSiteEditor, canRecordCashOut, canRecordDeposits, canScanTickets, canUsePartnerships, canUseTalks, roleLabel } from '@/lib/roles';
+import { canLeadOperations, canManageSignUps, canOpenInbox, canOpenSiteEditor, seesContactInquiries, canRecordCashOut, canRecordDeposits, canScanTickets, canUsePartnerships, canUseTalks, roleLabel } from '@/lib/roles';
 import { AccountMenu } from './AccountMenu';
 import { usePortal } from './PortalContext';
 import { HeaderDropdowns } from './HeaderDropdowns';
@@ -61,7 +61,7 @@ export function useNav() {
     {
       title: 'Manage',
       items: [
-        { href: '/portal/inbox', label: 'Inbox', icon: Inbox, show: canOpenInbox(me) },
+        { href: '/portal/inbox', label: seesContactInquiries(me) ? 'Mail' : 'Inbox', icon: Inbox, show: canOpenInbox(me) },
         { href: '/portal/site', label: 'Site text', icon: Globe, show: canOpenSiteEditor(me) },
         { href: '/portal/admin', label: 'Admin', icon: Settings2, show: me.role === 'chairman' },
       ],

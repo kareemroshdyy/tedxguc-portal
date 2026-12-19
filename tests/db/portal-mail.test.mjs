@@ -1,0 +1,36 @@
+import { before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createDb, rejects } from './harness.mjs';
+let db, chair, curator, other, exec, inquiry;
+const send = (who, from, extra = {}) => db.as(who, async ({ one }) => (await one('select record_portal_mail($1,$2,$3,$4,$5,$6,$7,$8) id',
+  [from, extra.to ?? ['a@gmail.com'], extra.cc ?? [], extra.bcc ?? [], extra.subject ?? 'Hello', 'Body', false, extra.inquiry ?? null])).id);
+before(async () => {
+  db = await createDb(); chair = await db.member('chairman'); curator = await db.member('curator', 'marketing'); other = await db.member('curator', 'talks');
+  exec = await db.member('executive', 'media_design');
+  await db.q(`update mail_senders set owner_id = $1 where address = 'kareem.roshdy@tedxguc.org'`, [curator]);
+  inquiry = (await db.one(`insert into inquiries(kind,name,email,message,consent_at) values ('contact','Sara','sara@gmail.com','Hi',now()) returning id`)).id;
+});
+
+test('shared addresses for the Chairman and Curators; a personal one only for its owner', async () => {
+  await send(chair, 'noreply@tedxguc.org'); await send(other, 'tickets@tedxguc.org');
+  await send(curator, 'kareem.roshdy@tedxguc.org');
+  await rejects(send(other, 'kareem.roshdy@tedxguc.org'), /not_allowed/);
+  await rejects(send(exec, 'noreply@tedxguc.org'), /not_allowed/);
+  await rejects(send(chair, 'anything@tedxguc.org'), /not_allowed/);
+  const mine = await db.as(other, ({ q }) => q('select address from mail_senders order by address'));
+  assert.ok(!mine.some((r) => r.address === 'kareem.roshdy@tedxguc.org'));
+});
+
+test('recipients are checked, and answering a message marks it handled', async () => {
+  await rejects(send(chair, 'noreply@tedxguc.org', { to: [] }), /invalid_recipients/);
+  await rejects(send(chair, 'noreply@tedxguc.org', { to: ['not-an-email'] }), /invalid_recipients/);
+  await rejects(send(chair, 'noreply@tedxguc.org', { bcc: Array.from({ length: 50 }, (_, i) => `x${i}@gmail.com`) }), /invalid_recipients/);
+  await send(chair, 'noreply@tedxguc.org', { to: ['sara@gmail.com'], inquiry: inquiry });
+  assert.equal((await db.one('select status from inquiries where id=$1', [inquiry])).status, 'handled');
+});
+
+test('personal mail stays private to its owner and the Chairman', async () => {
+  const id = await send(curator, 'kareem.roshdy@tedxguc.org', { subject: 'Private' });
+  const sees = async (who) => (await db.as(who, ({ q }) => q('select id from mail_messages where id=$1', [id]))).length;
+  assert.equal(await sees(curator), 1); assert.equal(await sees(chair), 1); assert.equal(await sees(other), 0); assert.equal(await sees(exec), 0);
+});

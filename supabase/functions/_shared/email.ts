@@ -15,20 +15,20 @@ import {
 
 // Tickets come from EMAIL_FROM (tickets@…); everything else from no-reply@ on the same domain.
 const ticketsFrom = Deno.env.get('EMAIL_FROM') ?? 'TEDxGUC <tickets@example.com>';
-const noReplyFrom = ticketsFrom.replace(/<[^@>]+@/, '<no-reply@');
-type SendOpts = { tickets?: boolean; replyTo?: string; bcc?: string[]; priority?: number; expiresInMinutes?: number };
+const noReplyFrom = ticketsFrom.replace(/<[^@>]+@/, '<noreply@');
+type SendOpts = { tickets?: boolean; replyTo?: string; bcc?: string[]; cc?: string[]; from?: string; priority?: number; expiresInMinutes?: number };
 const siteUrl = Deno.env.get('SITE_URL') ?? 'http://localhost:3000';
 
 type Attachment = { filename: string; content: string; content_id?: string };
 
 async function send(to: string, subject: string, html: string, text: string, attachments: Attachment[] = [], opts: SendOpts = {}): Promise<boolean> {
-  const from = opts.tickets ? ticketsFrom : noReplyFrom;
+  const from = opts.from ?? (opts.tickets ? ticketsFrom : noReplyFrom);
   const key = Deno.env.get('RESEND_API_KEY');
   if (!key) {
     console.log(`[email not sent: no RESEND_API_KEY] to=${to} bcc=${opts.bcc?.length ?? 0} subject=${subject}\n${text}`);
     return true;
   }
-  const payload = { from, to, subject, html, text, attachments, ...(opts.replyTo ? { reply_to: opts.replyTo } : {}), ...(opts.bcc?.length ? { bcc: opts.bcc } : {}) };
+  const payload = { from, to, subject, html, text, attachments, ...(opts.replyTo ? { reply_to: opts.replyTo } : {}), ...(opts.bcc?.length ? { bcc: opts.bcc } : {}), ...(opts.cc?.length ? { cc: opts.cc } : {}) };
   // Into the queue, which sends within Resend's limits (see email-queue.ts).
   const { error } = await admin.from('email_queue').insert({
     payload, priority: opts.priority ?? 1,
@@ -241,4 +241,17 @@ export async function sendBoardEmail(to: string[], cc: string[], replyTo: string
   const paragraphs = p.message.split(/\n{2,}/).map((x) => x.replace(/\n/g, ' ').trim()).filter(Boolean);
   const mail = layout({ kicker: 'TEDxGUC', title: p.subject, intro: paragraphs, after: [`Sent by ${p.sender} from TEDxGUC. Reply to this email to reach them.`] });
   for (const addr of [...to, ...cc]) await send(addr, p.subject, mail.html, mail.text, [], { replyTo });
+}
+
+// Written in the portal Mail page by the Chairman or a Curator, from one of the
+// club's addresses. Plain reads like a normal email; branded uses the club design.
+export async function sendPortalMail(m: { from: string; label: string; to: string[]; cc: string[]; bcc: string[]; subject: string; body: string; branded: boolean; signature: string[] }) {
+  const paragraphs = m.body.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
+  const esc = (x: string) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const text = [...paragraphs, '', ...m.signature].join('\n\n').replace(/\n\n\n\n/, '\n\n');
+  const html = m.branded
+    ? layout({ kicker: 'TEDxGUC', title: m.subject, intro: paragraphs.map((p) => p.replace(/\n/g, ' ')), after: m.signature }).html
+    : `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#222">${paragraphs.map((p) => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('')}<p style="color:#555">${m.signature.map(esc).join('<br>')}</p></div>`;
+  return send(m.to[0], m.subject, html, m.branded ? layout({ kicker: 'TEDxGUC', title: m.subject, intro: paragraphs, after: m.signature }).text : text, [],
+    { from: `${m.label} <${m.from}>`, replyTo: m.from, cc: [...m.to.slice(1), ...m.cc], bcc: m.bcc, priority: 1 });
 }

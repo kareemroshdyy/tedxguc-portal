@@ -57,6 +57,8 @@ const dbErrors: Record<string, [number, string]> = {
   already_applied: [409, 'You already applied in this round. If you booked an interview, the details are in your email.'],
   invalid_team_choices: [400, 'Pick one or two different teams.'],
   team_not_recruiting: [409, 'One of the teams you picked is not recruiting right now.'],
+  invalid_recipients: [400, 'Check the email addresses: at least one To, up to 50 in all.'],
+  missing_fields: [400, 'Write a subject and a message.'],
   team_full: [409, 'This team has reached its number of applicants. Pick another team as your first choice.'],
   slot_taken: [409, 'Someone just booked that time. Pick another one.'],
   slot_too_soon: [409, 'That time is too close now. Pick a later one.'],

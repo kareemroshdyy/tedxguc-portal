@@ -15,7 +15,7 @@
 import { admin, asUser } from '../_shared/clients.ts';
 import { fromDbError, handle, HttpError, json } from '../_shared/http.ts';
 import {
-  sendApplicationNotice, sendNotice, sendOrientationReminderBcc, sendRejectionBcc, sendBoardEmail, sendOrderConfirmed, sendOrderRejected, sendTicket,
+  sendApplicationNotice, sendNotice, sendOrientationReminderBcc, sendRejectionBcc, sendBoardEmail, sendPortalMail, sendOrderConfirmed, sendOrderRejected, sendTicket,
 } from '../_shared/email.ts';
 import { accountCode, passwordCode } from '../_shared/auth-links.ts';
 import type { ApplicationNotice } from '../_shared/templates.ts';
@@ -185,6 +185,25 @@ Deno.serve(handle(async (req) => {
         done++;
       }
       return json({ ok: true, done, failed: failed.length });
+    }
+
+    // Mail page: an email from one of the club's addresses (Chairman, Curators).
+    case 'send_mail': {
+      const list = (k: string) => (Array.isArray(body[k]) ? body[k] as unknown[] : []).map((x) => String(x).trim().toLowerCase()).filter(Boolean);
+      const from = s('from').toLowerCase();
+      const to = list('to'), cc = list('cc'), bcc = list('bcc');
+      const subject = String(body.subject ?? '').trim(), message = String(body.message ?? '').trim();
+      const { data: id, error } = await db.rpc('record_portal_mail', {
+        p_from: from, p_to: to, p_cc: cc, p_bcc: bcc, p_subject: subject, p_body: message, p_branded: body.branded === true, p_inquiry_id: s('inquiry_id') || null,
+      });
+      if (error) throw fromDbError(error);
+      const { data: sender } = await admin.from('mail_senders').select('label').eq('address', from).single();
+      const { data: me } = await admin.from('org_chart').select('name, role, division').eq('user_id', auth.user.id).eq('status', 'active').limit(1).maybeSingle();
+      const title = me?.role === 'chairman' ? 'Chairman' : me?.role === 'curator' ? `${me.division ?? ''} Curator`.trim() : '';
+      const signature = [me?.name ?? '', [title, 'TEDxGUC'].filter(Boolean).join(' · ')].filter(Boolean);
+      const queued = await sendPortalMail({ from, label: sender?.label ?? 'TEDxGUC', to, cc, bcc, subject, body: message, branded: body.branded === true, signature });
+      if (!queued) throw new HttpError(502, 'email_failed', 'The email could not be sent. Try again.');
+      return json({ ok: true, id });
     }
 
     case 'release_rejections': {
