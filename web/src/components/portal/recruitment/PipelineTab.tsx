@@ -78,8 +78,7 @@ function AllApplicants({ decisionsOnly = false }: { decisionsOnly?: boolean }) {
   const inTeam = (a: Application, id: string) => a.team_choices[0] === id || a.referred_team_ids?.includes(id) || a.accepted_team_id === id;
   const visibleTeams = useMemo(() => teams.filter((t) => canManageTeam(me, t)), [teams, me]);
   // A team's list is its first-choice applicants (plus reallocations and people it accepted).
-  // Executives also see people who put their team second, marked as such.
-  const apps = useMemo(() => allApps?.filter((a) => [a.team_choices[0], me.role === 'executive' ? a.team_choices[1] : null, a.accepted_team_id, ...(a.referred_team_ids ?? [])].some((id) => !!id && canManageTeam(me, team(id)))) ?? null, [allApps, me, team]);
+  const apps = useMemo(() => allApps?.filter((a) => [a.team_choices[0], a.accepted_team_id, ...(a.referred_team_ids ?? [])].some((id) => !!id && canManageTeam(me, team(id)))) ?? null, [allApps, me, team]);
   // Sorted by interview time, earliest first; people without a time after them, newest first.
   const secondOk = (a: Application) => !second || (second === 'none' ? !a.team_choices[1] : a.team_choices[1] === second);
   const base = (apps ?? []).filter((a) => (!cycleId || a.cycle_id === cycleId) && (!teamFilter || inTeam(a, teamFilter)) && (!major || (a.answers.major ?? '') === major) && secondOk(a));
@@ -204,7 +203,6 @@ function AllApplicants({ decisionsOnly = false }: { decisionsOnly?: boolean }) {
               <button className="grid grid-cols-1 min-w-0 text-left bg-transparent border-0 cursor-pointer p-0 text-ink" onClick={() => setOpen(a)}>
                 <span className="font-semibold truncate">{a.applicant_name}</span>
                 {a.referred_team_ids?.some((id) => canManageTeam(me, team(id))) && <span className="text-caption text-accent">Reallocation received</span>}
-                {me.role === 'executive' && !canManageTeam(me, team(a.team_choices[0])) && a.team_choices[1] && canManageTeam(me, team(a.team_choices[1])) && <span className="text-caption text-accent">Your team is their 2nd choice</span>}
                 <span className="text-caption text-ink-3 truncate">{times[a.id] ? <b className="text-ink-2">{fmtDate(times[a.id])}, {fmtTime(times[a.id])} · </b> : null}{a.team_choices.map((t, i) => `${i + 1}. ${team(t)?.name}`).join('  ')} · {fmtRelative(a.created_at)}</span>
               </button>
               <span className="flex flex-wrap justify-end gap-s1">{a.decision && ['applied', 'screened', 'interview'].includes(a.stage) && <span className={`tx-chip ${a.decision === 'accept' ? 'tx-chip--ok' : a.decision === 'reject' ? 'tx-chip--bad' : 'tx-chip--pending'}`}>{decisionLabel(a, (id) => team(id)?.name)}</span>}{stageChip(a.stage)}</span>
