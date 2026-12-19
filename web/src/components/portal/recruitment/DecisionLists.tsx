@@ -2,7 +2,7 @@
 // The three decision lists. Accepted and Rejected show the people the viewer
 // can see; Reallocation shows everyone to the whole board. Only the Chairman
 // and Curators send the emails from here.
-import { Check, Download, Mail, Phone, Send, UserCheck } from 'lucide-react';
+import { Check, Download, Mail, Phone, Send, UserCheck, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePortal } from '@/components/portal/PortalContext';
 import { useToast } from '@/components/Toast';
@@ -62,6 +62,12 @@ export function DecisionLists({ mode }: { mode: Mode }) {
   const takeInto = async (a: ReallocatedApplicant, teamId: string) => {
     setBusy(a.id);
     try { await recruitmentApi.setDecision(a.id, 'accept', teamId); toast('ok', `${a.applicant_name} added to Accepted (${name(teamId)}).`); load(); }
+    catch (e) { toast('bad', 'That didn’t save.', (e as Error).message); } finally { setBusy(null); }
+  };
+  // Moves them to the Rejected list; the email is sent from there.
+  const rejectOne = async (a: ReallocatedApplicant) => {
+    setBusy(a.id);
+    try { await recruitmentApi.setDecision(a.id, 'reject'); toast('ok', `${a.applicant_name} moved to Rejected.`, 'No email is sent until the rejection email goes out.'); load(); }
     catch (e) { toast('bad', 'That didn’t save.', (e as Error).message); } finally { setBusy(null); }
   };
 
@@ -136,6 +142,7 @@ export function DecisionLists({ mode }: { mode: Mode }) {
                   {mine.length > 0 && <div className="flex flex-wrap gap-s2">
                     {[...mine].sort((x, y) => (y.id === ra.decision_team_id ? 1 : 0) - (x.id === ra.decision_team_id ? 1 : 0)).slice(0, me.role === 'chairman' ? 3 : mine.length).map((t) =>
                       <Button key={t.id} small variant={t.id === ra.decision_team_id ? 'primary' : 'secondary'} loading={busy === a.id} disabled={!!busy} onClick={() => takeInto(ra, t.id)}><Check aria-hidden="true" />Accept into {t.name}</Button>)}
+                    {[...ra.team_choices, ra.decision_team_id].some((id) => canManageTeam(me, team(id))) && <Button small variant="danger" loading={busy === a.id} disabled={!!busy} onClick={() => rejectOne(ra)}><X aria-hidden="true" />Reject</Button>}
                   </div>}
                 </>}
               </li>
