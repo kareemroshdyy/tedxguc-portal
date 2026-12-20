@@ -119,8 +119,10 @@ export function DecisionLists({ mode }: { mode: Mode }) {
       </div>
 
       {loading ? <Skeleton h={240} /> : !rows.length ? <EmptyState title="Nobody here yet.">{mode === 'reallocation' ? 'When a team reallocates an applicant, they show here for the whole board.' : 'Decisions made on the Applicants list show here.'}</EmptyState> : (
+        <div className="grid gap-s5">{(mode === 'accepted' && !teamFilter ? shownTeams.map((t) => ({ id: t.id, name: t.name, list: rows.filter((a) => ((a as Application).accepted_team_id ?? (a as Application).decision_team_id) === t.id) })) : [{ id: '', name: '', list: rows }]).filter((g) => g.list.length).map((g) => <section key={g.id || 'all'} className="grid gap-s2">
+          {g.name && <h3 className="h4 flex items-baseline gap-s2">{g.name}<span className="text-body-sm text-ink-3 font-normal">{g.list.length} accepted</span></h3>}
         <ul className="grid gap-s2">
-          {rows.map((a) => {
+          {g.list.map((a) => {
             const app = a as Application; const ra = a as ReallocatedApplicant;
             return (
               <li key={a.id} className="tx-card grid gap-s2" style={{ padding: '12px 16px' }}>
@@ -148,7 +150,7 @@ export function DecisionLists({ mode }: { mode: Mode }) {
               </li>
             );
           })}
-        </ul>
+        </ul></section>)}</div>
       )}
 
       <Modal open={confirm === 'reject'} onClose={() => !busy && setConfirm(null)} title={`Send the rejection email to ${toEmail.length}?`}

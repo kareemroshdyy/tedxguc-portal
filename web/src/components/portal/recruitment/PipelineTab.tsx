@@ -176,12 +176,6 @@ function AllApplicants({ decisionsOnly = false }: { decisionsOnly?: boolean }) {
         ))}
       </div>
 
-      {decides && cycle && heldRejections > 0 && !cycle.rejections_released_at && (
-        <div className="tx-card tx-card--outline flex flex-wrap items-center justify-between gap-s3">
-          <p className="text-body-sm text-ink-2">{heldRejections} rejection{heldRejections > 1 ? 's' : ''} waiting. Applicants still see “in review” until rejections are sent. Sending releases every held rejection in this round, for all teams.</p>
-          <Button small variant="secondary" onClick={release}><Send aria-hidden="true" />Send rejections</Button>
-        </div>
-      )}
 
       {decides && picked.length > 0 && (
         <div className="sticky top-[64px] z-[5] tx-card flex flex-wrap items-center gap-s2" style={{ boxShadow: 'var(--shadow-pop)' }}>
