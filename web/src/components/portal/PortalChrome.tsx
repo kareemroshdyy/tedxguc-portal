@@ -2,7 +2,7 @@
 // Portal chrome (design system: AppChrome): sticky top bar with the lockup,
 // notifications and avatar; a 248px sidebar on desktop; five tabs on mobile.
 import {
-  Bell, CalendarClock, CalendarDays, CircleUser, CreditCard, Globe, Inbox, Settings2, ClipboardCheck, FileSignature, FolderOpen, LayoutDashboard, Megaphone, Menu, Package, ScanLine, Sparkles, SquareKanban, UserSearch, Users, Wallet, Mic, Handshake } from 'lucide-react';
+  Bell, CalendarClock, CalendarDays, CircleUser, CreditCard, Globe, Inbox, Settings2, ClipboardCheck, FileSignature, FolderOpen, LayoutDashboard, Megaphone, Menu, Package, ScanLine, Sparkles, SquareKanban, UserSearch, Users, Wallet, Mic, Handshake, FileBarChart2 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
@@ -62,6 +62,7 @@ export function useNav() {
       title: 'Manage',
       items: [
         { href: '/portal/inbox', label: seesContactInquiries(me) ? 'Mail' : 'Inbox', icon: Inbox, show: canOpenInbox(me) },
+        { href: '/portal/reports', label: 'Reports', icon: FileBarChart2, show: me.role === 'chairman' || me.role === 'curator' },
         { href: '/portal/site', label: 'Site text', icon: Globe, show: canOpenSiteEditor(me) },
         { href: '/portal/admin', label: 'Admin', icon: Settings2, show: me.role === 'chairman' },
       ],

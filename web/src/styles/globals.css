@@ -4,6 +4,7 @@
 @import './opening.css';
 @import './reddot.css';
 @import './portal.css';
+@import './report.css';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
