@@ -10,8 +10,8 @@ export default function NotFound() {
       <main className="tx-watermark is-hero grid place-items-center px-s4 py-s8 text-center">
         <div className="grid gap-s4 justify-items-center">
           <div className="tx-label">Error <b>(404)</b></div>
-          <h1 className="display uppercase tx-red">Loose end</h1>
-          <p className="body-lg text-ink-2 max-w-[440px]">This page doesn’t exist, or it moved.</p>
+          <h1 className="display uppercase tx-red">Page not found</h1>
+          <p className="body-lg text-ink-2 max-w-[440px]">This page doesn’t exist, or it moved. Check the address and try again.</p>
           <Link href="/" className="tx-btn tx-btn--primary">Back home</Link>
         </div>
       </main>
