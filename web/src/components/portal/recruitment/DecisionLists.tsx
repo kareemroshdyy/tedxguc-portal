@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePortal } from '@/components/portal/PortalContext';
 import { useToast } from '@/components/Toast';
 import { Button, Chip, EmptyState, Modal, Select, Skeleton } from '@/components/ui';
+import { Paged } from '@/components/Paged';
 import { recruitmentApi } from '@/lib/api/phase2b';
 import { canManageTeam } from '@/lib/roles';
 import { fmtDate } from '@/lib/format';
@@ -101,6 +102,9 @@ export function DecisionLists({ mode }: { mode: Mode }) {
   };
   const loading = mode === 'reallocation' ? moved === null : apps === null;
   const shownTeams = lead || mode === 'reallocation' ? teams : mine;
+  // Accepted, all teams: one section per team, in team order across the pages.
+  const byTeam = mode === 'accepted' && !teamFilter;
+  const acceptedInto = (a: (typeof rows)[number]) => (a as Application).accepted_team_id ?? (a as Application).decision_team_id;
   const intro = {
     accepted: 'Everyone accepted in an interview. Nothing has been sent to them yet: the Chairman or a Curator makes them members, which emails each one a welcome.',
     rejected: 'Everyone rejected in an interview. The Chairman or a Curator sends one rejection email to all of them, with each person in Bcc.',
@@ -118,9 +122,9 @@ export function DecisionLists({ mode }: { mode: Mode }) {
         {lead && mode !== 'accepted' && toEmail.length > 0 && <Button variant="danger" onClick={() => setConfirm('reject')}><Send aria-hidden="true" />Send rejection email ({toEmail.length})</Button>}
       </div>
 
-      {loading ? <Skeleton h={240} /> : !rows.length ? <EmptyState title="Nobody here yet.">{mode === 'reallocation' ? 'When a team reallocates an applicant, they show here for the whole board.' : 'Decisions made on the Applicants list show here.'}</EmptyState> : (
-        <div className="grid gap-s5">{(mode === 'accepted' && !teamFilter ? shownTeams.map((t) => ({ id: t.id, name: t.name, list: rows.filter((a) => ((a as Application).accepted_team_id ?? (a as Application).decision_team_id) === t.id) })) : [{ id: '', name: '', list: rows }]).filter((g) => g.list.length).map((g) => <section key={g.id || 'all'} className="grid gap-s2">
-          {g.name && <h3 className="h4 flex items-baseline gap-s2">{g.name}<span className="text-body-sm text-ink-3 font-normal">{g.list.length} accepted</span></h3>}
+      {loading ? <Skeleton kind="rows" n={8} /> : !rows.length ? <EmptyState title="Nobody here yet.">{mode === 'reallocation' ? 'When a team reallocates an applicant, they show here for the whole board.' : 'Decisions made on the Applicants list show here.'}</EmptyState> : (
+        <Paged list={byTeam ? shownTeams.flatMap((t) => rows.filter((a) => acceptedInto(a) === t.id)) : rows} resetKey={`${mode}|${teamFilter}`}>{(items) => <div className="grid gap-s5">{(byTeam ? shownTeams.map((t) => ({ id: t.id, name: t.name, list: items.filter((a) => acceptedInto(a) === t.id) })) : [{ id: '', name: '', list: items }]).filter((g) => g.list.length).map((g) => <section key={g.id || 'all'} className="grid gap-s2">
+          {g.name && <h3 className="h4 flex items-baseline gap-s2">{g.name}<span className="text-body-sm text-ink-3 font-normal">{rows.filter((a) => acceptedInto(a) === g.id).length} accepted</span></h3>}
         <ul className="grid gap-s2">
           {g.list.map((a) => {
             const app = a as Application; const ra = a as ReallocatedApplicant;
@@ -150,7 +154,7 @@ export function DecisionLists({ mode }: { mode: Mode }) {
               </li>
             );
           })}
-        </ul></section>)}</div>
+        </ul></section>)}</div>}</Paged>
       )}
 
       <Modal open={confirm === 'reject'} onClose={() => !busy && setConfirm(null)} title={`Send the rejection email to ${toEmail.length}?`}

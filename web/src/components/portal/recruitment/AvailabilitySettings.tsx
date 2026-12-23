@@ -82,7 +82,7 @@ export function AvailabilitySettings({ cycles, teamIds, onSaved }: { cycles: Cyc
     </div>
     {!loading && !loadError && <QuickAdd cycleId={cycleId} teamId={teamId} draft={draft} onDone={onSaved} />}
     <details className="grid gap-s5"><summary className="font-semibold cursor-pointer">Weekly hours and more options</summary>
-    {loading ? <Skeleton h={320} /> : loadError ? <div role="alert" className="grid gap-s3"><p className="text-body-sm">Scheduling settings could not load. Existing interview bookings are still listed below.</p><p className="tx-help">{loadError}</p><div><Button small variant="secondary" onClick={() => setRetry((n) => n + 1)}>Retry</Button></div></div> : <>
+    {loading ? <Skeleton kind="form" /> : loadError ? <div role="alert" className="grid gap-s3"><p className="text-body-sm">Scheduling settings could not load. Existing interview bookings are still listed below.</p><p className="tx-help">{loadError}</p><div><Button small variant="secondary" onClick={() => setRetry((n) => n + 1)}>Retry</Button></div></div> : <>
       <div className="grid gap-s6 xl:grid-cols-2">
         <div className="grid gap-s3 content-start">
           <div><h3 className="h4">Weekly hours</h3><p className="text-body-sm text-ink-3">Add one or more ranges for each day you are available. Overlapping hours are combined into one window.</p></div>

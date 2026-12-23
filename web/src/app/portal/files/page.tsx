@@ -78,7 +78,7 @@ function Library() {
       </div>
       {!canUpload && <p className="text-caption text-ink-3">You can read and download. Your executive adds your team’s files.</p>}
 
-      {files === null ? <Skeleton h={240} /> : groups.length === 0 ? <EmptyState title="Nothing here yet.">{canUpload ? 'Upload templates, plans and the brand kit so nobody starts from zero.' : 'Files your team shares show up here.'}</EmptyState> : (
+      {files === null ? <Skeleton kind="rows" /> : groups.length === 0 ? <EmptyState title="Nothing here yet.">{canUpload ? 'Upload templates, plans and the brand kit so nobody starts from zero.' : 'Files your team shares show up here.'}</EmptyState> : (
         <div className="grid gap-s5">
           {groups.map(([k, list]) => (
             <section key={k} className="grid gap-s2" aria-label={k}>
@@ -183,7 +183,7 @@ function Handover() {
         <div className="tx-card tx-kpi"><span className="tx-label">Missing</span><span className={`stat tx-num ${missing ? 'text-bad' : ''}`}>{missing}</span><span className="caption tx-faint">Needed before rollover</span></div>
       </div>
       <SectionHeading as="h3">Board handovers</SectionHeading>
-      {rows === null ? <Skeleton h={240} /> : (
+      {rows === null ? <Skeleton kind="rows" /> : (
         <div className="overflow-x-auto"><table className="tx-table">
           <thead><tr><th>Member</th><th className="hidden sm:table-cell">Role</th><th>Handover</th></tr></thead>
           <tbody>

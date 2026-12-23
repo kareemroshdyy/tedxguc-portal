@@ -61,7 +61,7 @@ export default function BoardPage() {
     <div className="flex flex-wrap items-end gap-s4 mb-s5">
       {people.length > 0 && <Button onClick={() => setOpen(0)}><Play size={16} aria-hidden="true" />Meet the board</Button>}
     </div>
-    {error ? <div className="grid gap-s3 justify-items-start"><p role="alert">{error}</p><Button variant="secondary" onClick={load}>Try again</Button></div> : !data ? <Skeleton h={440} /> : <div className="bd">
+    {error ? <div className="grid gap-s3 justify-items-start"><p role="alert">{error}</p><Button variant="secondary" onClick={load}>Try again</Button></div> : !data ? <Skeleton kind="cards" n={8} /> : <div className="bd">
       {data.members.some((m) => m.role === 'chairman') && (
         <section className="bd-div" aria-labelledby="bd-chair">
           <div className="bd-div__head"><h2 id="bd-chair">Chairman</h2></div>

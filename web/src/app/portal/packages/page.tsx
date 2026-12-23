@@ -12,6 +12,7 @@ import { usePortal } from '@/components/portal/PortalContext';
 import { Pickup, PickupScanners } from '@/components/portal/Pickup';
 import { useToast } from '@/components/Toast';
 import { Button, Check2, Chip, EmptyState, Modal, Segmented, Select, Skeleton, TextArea, TextInput } from '@/components/ui';
+import { Paged } from '@/components/Paged';
 import { packagesApi } from '@/lib/api/phase2b';
 import { egp, fmtRelative, fromLocalInput, toLocalInput } from '@/lib/format';
 import { answerText, FormBuilder } from '@/components/portal/FormBuilder';
@@ -95,9 +96,9 @@ function Orders({ lead }: { lead: boolean }) {
         <div className="w-full sm:w-[260px]"><Segmented label="Show" value={filter} onChange={setFilter} options={[{ value: 'all', label: `All ${mine.length}` }, { value: 'todo', label: `To check ${todo.length}` }]} /></div>
         <Button small variant="secondary" disabled={!mine.length} onClick={exportResponses}><Download aria-hidden="true" />Export responses</Button>
       </div>
-      {orders === null ? <Skeleton h={240} /> : shown.length === 0 ? <EmptyState title={filter === 'todo' ? 'Nothing to check.' : 'No orders yet.'}>{filter === 'todo' ? 'New transfers and cash payments land here.' : 'Members’ sign-ups show up here.'}</EmptyState> : (
-        <ul className="grid gap-s2">
-          {shown.map((o) => (
+      {orders === null ? <Skeleton kind="rows" /> : shown.length === 0 ? <EmptyState title={filter === 'todo' ? 'Nothing to check.' : 'No orders yet.'}>{filter === 'todo' ? 'New transfers and cash payments land here.' : 'Members’ sign-ups show up here.'}</EmptyState> : (
+        <Paged list={shown} resetKey={`${filter}|${pick}`}>{(items) => <ul className="grid gap-s2">
+          {items.map((o) => (
             <li key={o.id} className="tx-card grid gap-s3">
               <div className="flex flex-wrap items-start justify-between gap-s2">
                 <div className="grid grid-cols-1 min-w-0">
@@ -131,7 +132,7 @@ function Orders({ lead }: { lead: boolean }) {
               {o.reject_reason && <p className="text-body-sm text-ink-3">“{o.reject_reason}”</p>}
             </li>
           ))}
-        </ul>
+        </ul>}</Paged>
       )}
       <ReasonModal order={rejecting} title="Reject this payment?" action="Reject" onClose={() => setRejecting(null)} onConfirm={(r) => act(() => packagesApi.decideOrder(rejecting!.id, false, r), 'Payment rejected.', 'The buyer is emailed with your reason.').then(() => setRejecting(null))} />
       <ReasonModal order={refunding} title="Refund this order?" action="Refund" required onClose={() => setRefunding(null)} onConfirm={(r) => act(() => packagesApi.refund(refunding!.id, r), 'Refunded.', 'Record the refund manually in Bank.').then(() => setRefunding(null))} />
@@ -145,7 +146,7 @@ function ProofModal({ order, onClose }: { order: Order; onClose: () => void }) {
   useEffect(() => { if (order.proof_path) packagesApi.proofUrl(order.proof_path).then(setUrl).catch(() => setUrl(null)); }, [order]);
   return (
     <Modal open onClose={onClose} title={`${order.order_no} transfer`}>
-      {url === undefined ? <Skeleton h={200} /> : url
+      {url === undefined ? <Skeleton kind="cards" n={3} /> : url
         ? (/\.pdf($|\?)/.test(order.proof_path ?? '') ? <a className="tx-link" href={url} target="_blank" rel="noopener noreferrer">Open the PDF</a> : <img src={url} alt="Transfer screenshot" className="w-full" />) /* eslint-disable-line @next/next/no-img-element */
         : <p className="text-ink-2">Screenshots open in live mode. Demo mode has no real files.</p>}
       {order.payment_reference && <p className="text-body-sm mt-s3">Reference: <span className="code">{order.payment_reference}</span></p>}
@@ -172,7 +173,7 @@ function Packages() {
   return (
     <div className="grid gap-s4">
       <Button className="justify-self-start" onClick={() => setEditing('new')}><Plus aria-hidden="true" />New sign-up</Button>
-      {pkgs === null ? <Skeleton h={200} /> : (
+      {pkgs === null ? <Skeleton kind="cards" n={3} /> : (
         <ul className="grid gap-s2 md:grid-cols-2">
           {pkgs.map((p) => (
             <li key={p.id} className="tx-card grid gap-s2 content-start">
@@ -272,7 +273,7 @@ function Sales() {
       <section className="grid gap-s3" aria-label="Payment summary">
         <h2 className="h3">Payment summary</h2>
         <Select label="Signup" value={selected} onChange={(e) => setSelected(e.target.value)}><option value="">All signups</option>{packages.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select>
-        {summaryError ? <p role="alert">{summaryError}</p> : orders === null ? <Skeleton h={120} /> : <>
+        {summaryError ? <p role="alert">{summaryError}</p> : orders === null ? <Skeleton kind="rows" n={2} /> : <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-s2">{(['expected', 'collected', 'refunded', 'outstanding'] as const).map((key) => <div key={key} className="tx-card tx-kpi"><span className="tx-label">{key}</span><span className="money">{egp(summary[key])}</span></div>)}</div>
           <p className="text-caption text-ink-3">Collected excludes refunded orders. Expected is collected plus outstanding payments on live reservations. Cancelled, rejected and expired reservations are excluded. These totals do not post to Bank.</p>
           <div className="overflow-x-auto"><table className="tx-table"><thead><tr><th>Signup</th><th>Expected</th><th>Collected</th><th>Refunded</th><th>Outstanding</th></tr></thead><tbody>{packages.filter((p) => !selected || p.id === selected).map((p) => { const m = signupMoney(orders.filter((o) => o.package_id === p.id)); return <tr key={p.id}><td>{p.name}</td><td>{egp(m.expected)}</td><td>{egp(m.collected)}</td><td>{egp(m.refunded)}</td><td>{egp(m.outstanding)}</td></tr>; })}</tbody></table></div>
@@ -283,7 +284,7 @@ function Sales() {
         <div className="tx-card tx-card--red tx-kpi"><span className="tx-label" style={{ color: '#fff' }}>Total sold</span><span className="money">{egp(total)}</span></div>
         {(['instapay', 'telda', 'cash'] as const).map((m) => <div key={m} className="tx-card tx-kpi"><span className="tx-label">{methodName[m]}</span><span className="money">{egp(byMethod(m))}</span></div>)}
       </div>
-      {rows === null ? <Skeleton h={160} /> : rows.length === 0 ? <EmptyState title="No sales yet." /> : (
+      {rows === null ? <Skeleton kind="table" n={4} /> : rows.length === 0 ? <EmptyState title="No sales yet." /> : (
         <>
           <div className="overflow-x-auto"><table className="tx-table">
             <thead><tr><th>Package</th><th>Method</th><th className="tx-amt">Units</th><th className="tx-amt">Total</th></tr></thead>

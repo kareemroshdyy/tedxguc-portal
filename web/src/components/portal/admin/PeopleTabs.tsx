@@ -32,7 +32,7 @@ export function RoleChangesTab() {
   const [busy, setBusy] = useState<string | null>(null);
   const load = useCallback(() => { adminApi.listRoleRequests().then(setRows).catch(() => setRows([])); }, []);
   useEffect(() => { load(); }, [load]);
-  if (!rows) return <Skeleton h={200} />;
+  if (!rows) return <Skeleton kind="rows" />;
 
   const decide = async (r: RoleRequest, approve: boolean) => {
     setBusy(r.id + approve);
@@ -180,7 +180,7 @@ export function AuditTab() {
   const [type, setType] = useState('');
   useEffect(() => { adminApi.listAudit(500).then(setRows).catch(() => setRows([])); }, []);
   const types = useMemo(() => [...new Set((rows ?? []).map((r) => r.target_type))].sort(), [rows]);
-  if (!rows) return <Skeleton h={300} />;
+  if (!rows) return <Skeleton kind="rows" />;
   const shown = rows.filter((r) => !type || r.target_type === type);
   const who = (r: AuditRow) => (r.user_id ? memberName(r.user_id) : 'System');
 

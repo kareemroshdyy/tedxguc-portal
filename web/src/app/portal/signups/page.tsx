@@ -62,7 +62,7 @@ export default function SignUpsPage() {
       )}
       <section className="grid gap-s3">
         <SectionHeading>Open now</SectionHeading>
-        {list === null ? <Skeleton h={240} /> : list.length === 0 ? <EmptyState title="Nothing open right now">Packages, trips and other sign-ups show up here.</EmptyState> : (
+        {list === null ? <Skeleton kind="cards" n={3} /> : list.length === 0 ? <EmptyState title="Nothing open right now">Packages, trips and other sign-ups show up here.</EmptyState> : (
           <ul className="grid gap-s3 md:grid-cols-2 lg:grid-cols-3">
             {list.map((p) => {
               const taken = mine.some((o) => o.package_id === p.id && !['cancelled', 'expired', 'rejected', 'refunded'].includes(o.status));

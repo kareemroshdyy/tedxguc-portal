@@ -83,7 +83,7 @@ function NotificationsDropdown({ markRead, close }: { markRead: () => Promise<vo
   }, [markRead, attempt]);
   return <>
     {error && <div className="p-s3 text-body-sm" role="alert">{error} <button type="button" className="tx-link bg-transparent border-0 cursor-pointer" onClick={() => setAttempt((n) => n + 1)}>Retry</button></div>}
-    {list === null && !error && <div className="p-s3"><Skeleton h={120} /></div>}
+    {list === null && !error && <div className="p-s3"><Skeleton kind="rows" n={3} /></div>}
     {list?.length === 0 && <p className="p-s4 text-body-sm text-ink-3">You’re all caught up. New updates will appear here.</p>}
     <ul className="grid">
       {list?.map((n) => {

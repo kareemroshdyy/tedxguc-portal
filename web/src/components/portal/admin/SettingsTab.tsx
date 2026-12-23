@@ -35,7 +35,7 @@ export function SettingsTab() {
   useEffect(() => {
     adminApi.getSettings().then((s) => { setSaved(s); setDraft(s); }).catch(() => setSaved({}));
   }, []);
-  if (!saved) return <Skeleton h={320} />;
+  if (!saved) return <Skeleton kind="form" />;
 
   // VAT is stored as a fraction (0.14) and shown as a percent (14).
   const shown = (k: NumKey) => {

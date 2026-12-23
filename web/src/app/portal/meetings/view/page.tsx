@@ -35,7 +35,7 @@ function MeetingInner() {
   }, [id]);
   useEffect(() => { load(); }, [load]);
 
-  if (meeting === undefined) return <Skeleton h={320} />;
+  if (meeting === undefined) return <Skeleton kind="rows" />;
   if (meeting === null) return <EmptyState title="We can’t find that meeting." action={<Link href="/portal/meetings" className="tx-btn tx-btn--secondary">All meetings</Link>} />;
   const organiser = meeting.team_id ? canManageTeam(me, teams.find((t) => t.id === meeting.team_id)) : me.role === 'chairman' || me.role === 'curator';
 

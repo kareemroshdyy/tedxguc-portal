@@ -30,7 +30,7 @@ function SignUpFormInner() {
   const [busy, setBusy] = useState(false);
   useEffect(() => { packagesApi.listPackages().then((l) => setP(l.find((x) => x.id === id && x.is_active) ?? null)).catch(() => setP(null)); }, [id]);
 
-  if (p === undefined) return <Skeleton h={400} />;
+  if (p === undefined) return <Skeleton kind="form" />;
   if (p === null) return <EmptyState title="This sign-up is closed." action={<Link href="/portal/signups" className="tx-btn tx-btn--secondary">All sign-ups</Link>} />;
   const free = p.price_egp === 0;
   const max = Math.max(Math.min(p.max_per_order, p.stock_left), 1);

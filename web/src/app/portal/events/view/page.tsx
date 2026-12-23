@@ -13,6 +13,7 @@ import { RegistrationDetails } from '@/components/portal/RegistrationDetails';
 import { QuestionsSection, RunOfShowSection, StaffSection } from '@/components/portal/EventSetup';
 import { usePortal } from '@/components/portal/PortalContext';
 import { Button, Chip, EmptyState, Segmented, Skeleton, TextInput } from '@/components/ui';
+import { Paged } from '@/components/Paged';
 import { api } from '@/lib/api';
 import { fmtDate, fmtShortDate, fmtTime } from '@/lib/format';
 import { ticketTier } from '@/lib/event-registration';
@@ -42,7 +43,7 @@ function EventAdminPageInner() {
   }, [id, manage, me, doorEvents, eventsToday]);
   useEffect(() => { load(); }, [load]);
 
-  if (event === undefined) return <Skeleton h={320} />;
+  if (event === undefined) return <Skeleton kind="form" />;
   if (event === null) return <EmptyState title="We can’t find that event." action={<Link className="tx-btn tx-btn--secondary" href="/portal/events">All events</Link>} />;
 
   const shown = (regs ?? []).filter((r) => !q.trim() || `${r.guest_name} ${r.guest_email} ${r.ticket_no ?? ''}`.toLowerCase().includes(q.trim().toLowerCase()));
@@ -101,11 +102,11 @@ function EventAdminPageInner() {
             <TextInput label="Search guests" value={q} onChange={(e) => setQ(e.target.value)} style={{ paddingLeft: 44 }} />
             <Search size={18} className="absolute left-s4 bottom-[17px] text-ink-3" aria-hidden="true" />
           </div>
-          {regs === null ? <Skeleton h={200} /> : shown.length === 0 ? <EmptyState title="No guests yet.">Registrations show up here as they come in.</EmptyState> : (
-            <div className="overflow-x-auto"><table className="tx-table">
+          {regs === null ? <Skeleton kind="table" /> : shown.length === 0 ? <EmptyState title="No guests yet.">Registrations show up here as they come in.</EmptyState> : (
+            <Paged list={shown} resetKey={q}>{(items) => <div className="overflow-x-auto"><table className="tx-table">
               <thead><tr><th>Guest</th><th className="hidden md:table-cell">Ticket</th><th className="hidden md:table-cell">Registered</th><th>Status</th></tr></thead>
               <tbody>
-                {shown.slice(0, 200).map((r) => (
+                {items.map((r) => (
                   <tr key={r.id}>
                     <td className="tx-strong">
                       {r.guest_name}<span className="tx-chip tx-chip--soft ml-s2" style={{ height: 20 }}>{ticketTier(r.guest_type)}</span>
@@ -121,9 +122,8 @@ function EventAdminPageInner() {
                   </tr>
                 ))}
               </tbody>
-            </table></div>
+            </table></div>}</Paged>
           )}
-          {shown.length > 200 && <p className="text-caption text-ink-3">Showing 200 of {shown.length}. Search or export for the rest.</p>}
         </section>
       )}
       {manage && editing && <EventForm open event={event} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); load(); }} />}

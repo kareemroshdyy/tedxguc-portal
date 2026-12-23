@@ -9,6 +9,7 @@ import { SectionHeading } from '@/components/Brand';
 import { usePortal } from '@/components/portal/PortalContext';
 import { useToast } from '@/components/Toast';
 import { Button, Chip, Modal, Select, Skeleton, TextInput } from '@/components/ui';
+import { Paged } from '@/components/Paged';
 import { financeApi } from '@/lib/api/phase2';
 import { egp, fmtShortDate } from '@/lib/format';
 import type { Balances, BudgetStatus, MoneyAccount, Reconciliation, Transaction } from '@/lib/types';
@@ -57,7 +58,7 @@ export function BalancesTab() {
           {tile('VAT collected', b.vat_collected, 'Owed on deposits')}
           <div className="tx-card tx-kpi"><span className="tx-label">Missing fatoras</span><span className={`stat tx-num ${b.cash_outs_missing_fatora ? 'text-bad' : ''}`}>{b.cash_outs_missing_fatora}</span><span className="caption tx-faint">{egp(b.pending_sponsorships)} in sponsor deals pending</span></div>
         </div>
-      ) : <Skeleton h={180} />}
+      ) : <Skeleton kind="cards" n={3} />}
 
       <section className="grid gap-s3" aria-labelledby="bud">
         <SectionHeading as="h3"><span id="bud">Division budgets</span></SectionHeading>
@@ -100,11 +101,11 @@ export function BalancesTab() {
             <option value="">All</option>{months.map((m) => <option key={m} value={m}>{new Date(`${m}-01T12:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</option>)}
           </Select>
         </div>
-        {txns === null ? <Skeleton h={240} /> : (
-          <div className="overflow-x-auto"><table className="tx-table">
+        {txns === null ? <Skeleton kind="table" /> : (
+          <Paged list={shown} resetKey={`${kind}|${account}|${month}`}>{(items) => <div className="overflow-x-auto"><table className="tx-table">
             <thead><tr><th>Entry</th><th className="hidden md:table-cell">Kind</th><th className="hidden lg:table-cell">Team</th><th className="tx-amt">Amount</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>
-              {shown.map((t) => (
+              {items.map((t) => (
                 <tr key={t.id} style={t.status === 'void' ? { opacity: 0.55 } : undefined}>
                   <td className="tx-strong">
                     {t.item ?? t.description ?? kindLabel[t.kind]}
@@ -122,7 +123,7 @@ export function BalancesTab() {
               ))}
             </tbody>
             <tfoot><tr><td className="tx-strong" colSpan={3}>Net of shown entries</td><td className="tx-amt">{egp(shown.filter((t) => t.status !== 'void').reduce((a, t) => a + signed(t), 0))}</td><td /></tr></tfoot>
-          </table></div>
+          </table></div>}</Paged>
         )}
       </section>
 

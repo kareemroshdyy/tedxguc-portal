@@ -9,6 +9,7 @@ import { usePortal } from '@/components/portal/PortalContext';
 import { SectionHeading } from '@/components/Brand';
 import { useToast } from '@/components/Toast';
 import { Button, Check2, Chip, EmptyState, Modal, Segmented, Select, Skeleton, TextArea, TextInput } from '@/components/ui';
+import { Paged } from '@/components/Paged';
 import { financeApi } from '@/lib/api/phase2';
 import { fmtShortDate } from '@/lib/format';
 import { isFinanceAdmin, isPartnershipsExec } from '@/lib/roles';
@@ -80,11 +81,11 @@ export function BankTab() {
           <div className="w-full sm:w-[280px]"><Segmented label="Direction" value={dir} onChange={setDir} options={[{ value: 'all', label: 'All' }, { value: 'in', label: 'In' }, { value: 'out', label: 'Out' }]} /></div>
           <span className="text-caption text-ink-3">{shown.length} entries</span>
         </div>
-        {rows === null ? <Skeleton h={200} /> : shown.length === 0 ? <EmptyState title="No bank movements.">Bank in and Bank out entries appear here.</EmptyState> : (
-          <div className="overflow-x-auto"><table className="tx-table">
+        {rows === null ? <Skeleton kind="table" /> : shown.length === 0 ? <EmptyState title="No bank movements.">Bank in and Bank out entries appear here.</EmptyState> : (
+          <Paged list={shown} resetKey={`${year}|${dir}`}>{(items) => <div className="overflow-x-auto"><table className="tx-table">
             <thead><tr><th>Date</th><th>Entry</th><th className="tx-amt">In</th><th className="tx-amt">Out</th>{admin && <th className="tx-amt hidden sm:table-cell">Balance</th>}<th>Actions</th></tr></thead>
             <tbody>
-              {shown.slice(0, 400).map(({ t, bal }) => (
+              {items.map(({ t, bal }) => (
                 <tr key={t.id} style={t.status === 'void' ? { opacity: 0.55 } : undefined}>
                   <td className="whitespace-nowrap">{fmtShortDate(t.occurred_on)}<div className="text-caption text-ink-3">{t.occurred_on.slice(0, 4)}</div></td>
                   <td className="tx-strong">
@@ -101,7 +102,7 @@ export function BankTab() {
                 </tr>
               ))}
             </tbody>
-          </table></div>
+          </table></div>}</Paged>
         )}
         {shown.length > 400 && <p className="text-caption text-ink-3">Showing the newest 400. Pick a year to see the rest, or use Reports.</p>}
       </section>

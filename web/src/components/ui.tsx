@@ -1,7 +1,7 @@
 'use client';
 // Small building blocks on top of the design system classes.
 import { Check, Clock, Hourglass, Minus, X } from 'lucide-react';
-import { useEffect, useId, useRef } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { initials } from '@/lib/format';
 import { divClass } from '@/lib/roles';
@@ -175,6 +175,29 @@ export function Button({ variant = 'primary', loading, block, small, className =
   );
 }
 
-export function Skeleton({ h = 20, w = '100%', className = '' }: { h?: number; w?: number | string; className?: string }) {
-  return <div className={`tx-skel ${className}`} style={{ height: h, width: w }} aria-hidden="true" />;
+
+// Placeholders shaped like what is about to appear, with a soft moving light
+// (still for people who ask for less motion). A plain block when no kind is given.
+type SkelKind = 'rows' | 'cards' | 'table' | 'form' | 'board' | 'calendar' | 'mail' | 'slides';
+export function Skeleton({ h = 20, w = '100%', className = '', kind, n }: { h?: number; w?: number | string; className?: string; kind?: SkelKind; n?: number }) {
+  if (!kind) return <div className={`tx-skel ${className}`} style={{ height: h, width: w }} aria-hidden="true" />;
+  const some = (count: number, each: (i: number) => React.ReactNode) => Array.from({ length: n ?? count }, (_, i) => <React.Fragment key={i}>{each(i)}</React.Fragment>);
+  const bar = (width: string, height = 12) => <span className="tx-skel" style={{ width, height }} />;
+  const wide = (i: number) => ['46%', '34%', '52%', '40%'][i % 4]; // uneven, like real names
+  const row = (i: number) => <div className="sk-row"><span className="tx-skel sk-dot" /><span className="sk-lines">{bar(wide(i), 14)}{bar('68%', 10)}</span>{bar('84px', 24)}</div>;
+  return (
+    <div className={`sk sk--${kind} ${className}`} role="status" aria-busy="true">
+      <span className="sr-only">Loading…</span>
+      {kind === 'rows' && some(6, row)}
+      {kind === 'cards' && some(6, (i) => <div className="sk-card">{bar('100%', h > 20 ? h : 120)}{bar(wide(i), 16)}{bar('80%', 10)}{bar('55%', 10)}</div>)}
+      {kind === 'table' && <>{bar('100%', 34)}{some(8, (i) => <div className="sk-tr">{bar(wide(i))}{bar('60%')}{bar('70%')}{bar('40%')}</div>)}</>}
+      {kind === 'form' && some(5, () => <div className="sk-lines">{bar('22%', 10)}{bar('100%', 44)}</div>)}
+      {kind === 'board' && some(4, (c) => <div className="sk-col">{bar('50%', 14)}{Array.from({ length: 3 - (c % 2) }, (_, i) => <div key={i} className="sk-card">{bar(wide(i), 14)}{bar('90%', 10)}{bar('40%', 18)}</div>)}</div>)}
+      {kind === 'calendar' && some(35, (i) => <div className="sk-day">{bar('22px', 12)}{i % 4 === 1 && bar('90%', 14)}</div>)}
+      {kind === 'mail' && <><div className="sk-pane sk-pane--side">{[0, 1, 2, 3].map((i) => <React.Fragment key={i}>{bar('90%', 30)}</React.Fragment>)}</div>
+        <div className="sk-pane">{[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="sk-row">{<span className="tx-skel sk-dot" />}<span className="sk-lines">{bar(wide(i), 13)}{bar('90%', 10)}</span></div>)}</div>
+        <div className="sk-pane sk-pane--read">{bar('55%', 24)}{bar('35%', 12)}{bar('100%', 160)}</div></>}
+      {kind === 'slides' && some(3, () => <div className="tx-skel" style={{ aspectRatio: '16 / 9', width: '100%' }} />)}
+    </div>
+  );
 }

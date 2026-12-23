@@ -94,7 +94,7 @@ export function RolloverTab() {
     }).catch(() => setSeasons([]));
   }, []);
   useEffect(() => { load(); }, [load]);
-  if (!seasons) return <Skeleton h={240} />;
+  if (!seasons) return <Skeleton kind="rows" />;
 
   const active = seasons.find((s) => s.is_active);
   const upcoming = seasons.filter((s) => !s.is_active && (!active || s.year > active.year));

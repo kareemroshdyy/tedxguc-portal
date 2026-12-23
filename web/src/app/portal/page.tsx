@@ -121,7 +121,7 @@ export default function Dashboard() {
             <SectionHeading as="h3" className="flex-1"><span id="mytasks">{me.role === 'associate' ? 'My tasks' : 'Needs you'}</span></SectionHeading>
             <Link href="/portal/tasks" className="tx-btn tx-btn--ghost tx-btn--sm"><SquareKanban aria-hidden="true" />Board</Link>
           </div>
-          {tasks === null ? <Skeleton h={180} /> : (() => {
+          {tasks === null ? <Skeleton kind="rows" n={3} /> : (() => {
             const list = me.role === 'associate' ? mine : [...requests, ...review, ...overdue.filter((t) => !review.includes(t)), ...mine].filter((t, i, a) => a.indexOf(t) === i);
             return list.length
               ? <div className="grid gap-s2">{list.slice(0, 5).map((t) => <KanbanCard key={t.id} task={t} onOpen={openTask} />)}</div>
@@ -134,7 +134,7 @@ export default function Dashboard() {
             <SectionHeading as="h3" className="flex-1"><span id="soon">Next two weeks</span></SectionHeading>
             <Link href="/portal/calendar" className="tx-btn tx-btn--ghost tx-btn--sm"><CalendarDays aria-hidden="true" />Calendar</Link>
           </div>
-          {agenda === null ? <Skeleton h={180} /> : agenda.length ? (
+          {agenda === null ? <Skeleton kind="rows" n={3} /> : agenda.length ? (
             <ul className="grid gap-s1">
               {agenda.slice(0, 6).map((i) => (
                 <li key={`${i.source}-${i.id}`} className="tx-card grid grid-cols-[96px_minmax(0,1fr)] gap-s3 items-center" style={{ padding: '12px 16px' }}>

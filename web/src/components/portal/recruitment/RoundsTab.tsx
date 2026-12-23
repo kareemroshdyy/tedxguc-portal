@@ -42,7 +42,7 @@ export function RoundsTab() {
   return (
     <div className="grid gap-s4">
       <Button className="justify-self-start" onClick={() => setEditing('new')}><Plus aria-hidden="true" />New round</Button>
-      {cycles === null ? <Skeleton h={160} /> : cycles.length === 0 ? <EmptyState title="No rounds yet." /> : (
+      {cycles === null ? <Skeleton kind="rows" n={3} /> : cycles.length === 0 ? <EmptyState title="No rounds yet." /> : (
         <ul className="grid gap-s2">
           {cycles.map((c) => (
             <li key={c.id} className="tx-card grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] gap-s3 items-center" style={{ padding: '12px 16px' }}>

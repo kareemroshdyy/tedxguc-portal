@@ -40,7 +40,7 @@ const SECTIONS: Section[] = [
   { key: 'milestones', label: 'Milestones', owner: null, list: { label: 'Milestone', fields: [{ k: 'title', label: 'Title', type: 'text' }, { k: 'text', label: 'Text', type: 'textarea' }, { k: 'photo', label: 'Photo', type: 'photo' }] } },
 ];
 
-export default function ReportsPage() { return <Suspense fallback={<Skeleton h={400} />}><Reports /></Suspense>; }
+export default function ReportsPage() { return <Suspense fallback={<Skeleton kind="cards" n={2} />}><Reports /></Suspense>; }
 
 function Reports() {
   const { me } = usePortal();
@@ -50,7 +50,7 @@ function Reports() {
   const load = useCallback(() => reportsApi.list().then(setRows).catch(() => setRows([])), []);
   useEffect(() => { void load(); }, [load]);
   if (!['chairman', 'curator'].includes(me.role ?? '')) return <EmptyState title="Reports are for the Chairman and Curators">Ask the Chairman for the semester report.</EmptyState>;
-  if (!rows) return <Skeleton h={400} />;
+  if (!rows) return <Skeleton kind="cards" n={2} />;
   const report = rows.find((r) => r.id === id);
   if (id && report) return <Editor report={report} print={print} onChanged={load} onBack={() => router.push('/portal/reports')} />;
   return <ReportList rows={rows} onOpen={(r) => router.push(`/portal/reports?id=${r}`)} onChanged={load} />;
@@ -153,7 +153,7 @@ function Editor({ report, print, onChanged, onBack }: { report: ReportRow; print
           </fieldset>
           {canEdit(sec) && <div className="rp-save"><Button loading={busy} disabled={dirty !== active} onClick={save}><Save size={16} aria-hidden="true" />{dirty === active ? 'Save section' : 'Saved'}</Button></div>}
         </div>
-        <div className="rp-preview" aria-label="Preview">{stats ? <ReportSlides title={report.title} period={period} c={content} s={stats} /> : <Skeleton h={300} />}</div>
+        <div className="rp-preview" aria-label="Preview">{stats ? <ReportSlides title={report.title} period={period} c={content} s={stats} /> : <Skeleton kind="slides" />}</div>
       </div>
     </div>
   );

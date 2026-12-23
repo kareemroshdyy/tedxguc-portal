@@ -94,7 +94,7 @@ export function InterviewsTab() {
             <button type="button" className="tx-iconbtn" aria-label="Next week" onClick={() => setWeekStart(addDays(weekStart, 7))}><ChevronRight /></button>
           </div>
         </div>
-        {slots === null ? <Skeleton h={260} /> : (
+        {slots === null ? <Skeleton kind="calendar" n={21} /> : (
           <div className="overflow-x-auto -mx-s4 px-s4 md:mx-0 md:px-0">
             <div className="grid grid-cols-7 gap-s2 min-w-[760px]">
               {days.map((d) => (

@@ -42,7 +42,7 @@ export default function SiteEditorPage() {
   useEffect(() => { setDraft(rows?.find((r) => r.key === key) ?? null); }, [key, rows]);
 
   if (!canOpenSiteEditor(me)) return <EmptyState title="Board leads only">The Chairman and Curators edit the public site.</EmptyState>;
-  if (!rows) return <Skeleton h={320} />;
+  if (!rows) return <Skeleton kind="form" />;
   if (!rows.length) return <EmptyState title="No sections for you yet">Ask the Chairman to add your division’s section.</EmptyState>;
 
   const items = draft?.body.items;

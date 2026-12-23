@@ -53,7 +53,7 @@ function StatusInner() {
     finally { setBusy(null); }
   };
 
-  if (a === undefined) return <div className="mx-auto max-w-[720px] px-s4 pt-s7"><Skeleton h={320} /></div>;
+  if (a === undefined) return <div className="mx-auto max-w-[720px] px-s4 pt-s7"><Skeleton kind="form" /></div>;
   if (a === null) return (
     <div className="mx-auto max-w-[720px] px-s4 pt-s7">
       <EmptyState title="We can’t find that application." action={<Link href="/join" className="tx-btn tx-btn--secondary">Join the team</Link>}>Check the newest email we sent you.</EmptyState>

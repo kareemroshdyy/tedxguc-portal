@@ -313,8 +313,8 @@ export const supabaseApi: Api = {
     const me = await uid();
     await run(db().from('announcement_reads').upsert({ announcement_id: id, user_id: me }, { ignoreDuplicates: true }));
   },
-  async listNotifications() {
-    return run(db().from('notifications').select('id, type, title, body, link, read_at, created_at').order('created_at', { ascending: false }).limit(50));
+  async listNotifications(limit = 50) {
+    return run(db().from('notifications').select('id, type, title, body, link, read_at, created_at').order('created_at', { ascending: false }).limit(limit));
   },
   async markNotificationsRead() {
     await run(db().rpc('mark_notifications_read'));

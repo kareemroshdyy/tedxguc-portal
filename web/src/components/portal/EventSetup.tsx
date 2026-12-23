@@ -24,7 +24,7 @@ export function QuestionsSection({ event }: { event: TxEvent }) {
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => { api.getEventFields(event.id).then((f) => setFields([...f].sort((a, b) => a.position - b.position))).catch(() => setFields([])); }, [event.id]);
   useEffect(() => { load(); }, [load]);
-  if (!fields) return <Skeleton h={160} />;
+  if (!fields) return <Skeleton kind="rows" n={3} />;
 
   const save = async () => {
     if (!draft) return;
@@ -103,7 +103,7 @@ export function StaffSection({ event }: { event: TxEvent }) {
   const [pick, setPick] = useState('');
   const load = useCallback(() => { adminApi.listStaff(event.id).then(setRows).catch(() => setRows([])); }, [event.id]);
   useEffect(() => { load(); }, [load]);
-  if (!rows) return <Skeleton h={160} />;
+  if (!rows) return <Skeleton kind="rows" n={3} />;
 
   const asMe = (m: (typeof members)[number]): Me => ({ id: m.user_id, name: m.name, email: '', photo_url: null, role: m.role, team_id: m.team_id, team_name: m.team, team_kind: null, division_id: m.division_id, division_name: m.division, division_kind: m.division_kind });
   const staff = rows.map((r) => members.find((m) => m.user_id === r.user_id)).filter(Boolean) as typeof members;
@@ -156,7 +156,7 @@ export function RunOfShowSection({ event }: { event: TxEvent }) {
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => { adminApi.listRunOfShow(event.id).then(setRows).catch(() => setRows([])); }, [event.id]);
   useEffect(() => { load(); }, [load]);
-  if (!rows) return <Skeleton h={200} />;
+  if (!rows) return <Skeleton kind="rows" n={4} />;
 
   const open = (r?: RunItem) => {
     const last = rows.at(-1);

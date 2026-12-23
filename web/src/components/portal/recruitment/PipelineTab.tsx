@@ -9,6 +9,7 @@ import { createPortal } from 'react-dom';
 import { usePortal } from '@/components/portal/PortalContext';
 import { useToast } from '@/components/Toast';
 import { Button, Chip, EmptyState, Modal, Segmented, Select, Skeleton, TextArea, TextInput } from '@/components/ui';
+import { Paged } from '@/components/Paged';
 import { recruitmentApi } from '@/lib/api/phase2b';
 import { fmtDate, fmtRelative, fmtTime } from '@/lib/format';
 import { downloadXlsx } from '@/lib/xlsx';
@@ -184,11 +185,11 @@ function AllApplicants({ decisionsOnly = false }: { decisionsOnly?: boolean }) {
         </div>
       )}
 
-      {apps === null ? <Skeleton h={240} /> : shown.length === 0 ? (
+      {apps === null ? <Skeleton kind="rows" n={8} /> : shown.length === 0 ? (
         <EmptyState title="No applicants here.">{me.role === 'executive' ? 'Applicants who pick your team show up here.' : 'When people apply to your teams, they land here.'}</EmptyState>
       ) : (
-        <ul className="grid gap-s2">
-          {shown.map((a) => (
+        <Paged list={shown} resetKey={`${cycleId}|${teamFilter}|${stage}|${major}|${second}`}>{(items) => <ul className="grid gap-s2">
+          {items.map((a) => (
             <li key={a.id} className="tx-card grid grid-cols-[auto_minmax(0,1fr)_auto] gap-s3 items-center" style={{ padding: '12px 16px' }}>
               {decides && !['accepted', 'withdrawn'].includes(a.stage)
                 ? <input type="checkbox" className="w-[20px] h-[20px]" style={{ accentColor: 'var(--accent)' }} aria-label={`Select ${a.applicant_name}`}
@@ -202,7 +203,7 @@ function AllApplicants({ decisionsOnly = false }: { decisionsOnly?: boolean }) {
               <span className="flex flex-wrap justify-end gap-s1">{a.decision && ['applied', 'screened', 'interview'].includes(a.stage) && <span className={`tx-chip ${a.decision === 'accept' ? 'tx-chip--ok' : a.decision === 'reject' ? 'tx-chip--bad' : 'tx-chip--pending'}`}>{decisionLabel(a, (id) => team(id)?.name)}</span>}{stageChip(a.stage)}</span>
             </li>
           ))}
-        </ul>
+        </ul>}</Paged>
       )}
       {open && <ApplicantSheet app={open} positions={positions} decides={decides} onClose={() => setOpen(null)} onChanged={() => { setOpen(null); load(); }} onMove={move} onSendLinks={sendLinks} />}
     </div>

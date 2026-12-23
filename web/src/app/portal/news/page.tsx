@@ -57,7 +57,7 @@ export default function NewsPage() {
         {canPost && <Button onClick={() => setWriting(true)}><Plus aria-hidden="true" />Post</Button>}
       </PageTitle>
       {list && <Billboard items={list} />}
-      {list === null && <Skeleton h={240} />}
+      {list === null && <Skeleton kind="cards" n={3} />}
       {list?.length === 0 && <EmptyState title="All quiet.">Announcements from your team and the board show up here.</EmptyState>}
       <ul className="grid gap-s2">
         {list?.map((a) => (
@@ -189,7 +189,7 @@ function ConfirmationReport({ announcement, onClose }: { announcement: Announcem
     <div className="grid gap-s3">
       <p className="font-semibold">{announcement.title}</p>
       {error && <p role="alert">{error}</p>}
-      {!rows && !error && <Skeleton h={120} />}
+      {!rows && !error && <Skeleton kind="rows" n={3} />}
       {rows && <>
         <p>{rows.filter((r) => r.read_at).length} of {rows.length} confirmed</p>
         <p className="text-caption text-ink-3">Current active audience, excluding the author.</p>

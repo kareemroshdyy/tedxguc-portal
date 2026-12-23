@@ -67,7 +67,7 @@ function TasksInner() {
         {me.role !== 'associate' && <div className="pb-s3"><Check2 label="Only mine" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} /></div>}
       </div>
 
-      {tasks === null && <Skeleton h={360} />}
+      {tasks === null && <Skeleton kind="board" />}
       {tasks && filtered.length === 0 && (
         <EmptyState title="No tasks. Suspicious." action={canCreate ? <Button variant="secondary" onClick={() => setCreating(true)}>Add the first task</Button> : undefined}>
           {me.role === 'associate' ? 'When your executive assigns you something, it lands here first.' : 'Create a task and assign it to your team.'}
@@ -108,5 +108,5 @@ function TasksInner() {
 }
 
 export default function TasksPage() {
-  return <Suspense fallback={<Skeleton h={360} />}><TasksInner /></Suspense>;
+  return <Suspense fallback={<Skeleton kind="board" />}><TasksInner /></Suspense>;
 }

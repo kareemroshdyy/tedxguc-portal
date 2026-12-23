@@ -68,7 +68,7 @@ export function PickupScanners() {
   const load = useCallback(() => { if (packageId) packagesApi.listPickupScanners(packageId).then(setIds).catch(() => setIds([])); else setIds([]); }, [packageId]);
   useEffect(() => { load(); }, [load]);
   if (!canLeadPickups(me)) return null;
-  if (!ids) return <Skeleton h={160} />;
+  if (!ids) return <Skeleton kind="rows" n={3} />;
   const staff = ids.map((id) => members.find((m) => m.user_id === id)).filter(Boolean) as typeof members;
   const candidates = members.filter((m) => !ids.includes(m.user_id) && m.user_id !== me.id && m.role !== 'chairman' && m.role !== 'curator' && !(m.role === 'executive' && teams.find((t) => t.id === m.team_id)?.kind === 'logistics_planning')).sort((x, y) => x.name.localeCompare(y.name));
   const set = async (userId: string, on: boolean) => {

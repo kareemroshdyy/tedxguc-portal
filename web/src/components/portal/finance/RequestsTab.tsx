@@ -76,7 +76,7 @@ export function RequestsTab() {
         </section>
       )}
 
-      {list === null && <Skeleton h={200} />}
+      {list === null && <Skeleton kind="rows" n={4} />}
 
       {toDecide.length > 0 && (
         <section className="grid gap-s3" aria-labelledby="decide">

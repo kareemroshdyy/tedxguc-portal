@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { usePortal } from '@/components/portal/PortalContext';
 import { useToast } from '@/components/Toast';
 import { Button, Chip, EmptyState, Modal, Segmented, Select, Skeleton, TextArea, TextInput } from '@/components/ui';
+import { Paged } from '@/components/Paged';
 import { api } from '@/lib/api';
 import { financeApi } from '@/lib/api/phase2';
 import { fmtShortDate } from '@/lib/format';
@@ -69,9 +70,9 @@ export function CashOutTab() {
         {view === 'out' && <div className="w-[380px] max-w-full"><Segmented label="Fatora" value={filter} onChange={setFilter} options={[{ value: 'all', label: 'All' }, { value: 'missing', label: `No fatora ${missing}` }, { value: 'unpaid', label: `Not received ${owed.length}` }]} /></div>}
       </div>
 
-      {list === null ? <Skeleton h={240} /> : shown.length === 0 ? <EmptyState title="No money moved.">{view === 'in' ? 'Cash received, and cash taken out of the bank, appears here.' : 'Cash outs and their fatoras appear here.'}</EmptyState> : (
-        <ul className="grid gap-s2">
-          {shown.map((t) => (
+      {list === null ? <Skeleton kind="rows" /> : shown.length === 0 ? <EmptyState title="No money moved.">{view === 'in' ? 'Cash received, and cash taken out of the bank, appears here.' : 'Cash outs and their fatoras appear here.'}</EmptyState> : (
+        <Paged list={shown} resetKey={`${view}|${filter}`}>{(items) => <ul className="grid gap-s2">
+          {items.map((t) => (
             <li key={t.id} className="tx-card grid gap-s3" style={t.status === 'void' ? { opacity: 0.6 } : undefined}>
               <div className="flex flex-wrap items-start justify-between gap-s2">
                 <div className="flex items-start gap-s3 min-w-0">
@@ -108,7 +109,7 @@ export function CashOutTab() {
               {docs[t.id] && <PaperworkLinks urls={docs[t.id]} />}
             </li>
           ))}
-        </ul>
+        </ul>}</Paged>
       )}
 
       {picked.size > 0 && (

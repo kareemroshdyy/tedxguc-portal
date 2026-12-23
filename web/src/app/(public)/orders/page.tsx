@@ -50,7 +50,7 @@ function OrderInner() {
     catch (e) { toast('bad', 'That didn’t cancel.', (e as Error).message); } finally { setBusy(null); }
   };
 
-  if (o === undefined) return <div className="mx-auto max-w-[720px] px-s4 pt-s7"><Skeleton h={360} /></div>;
+  if (o === undefined) return <div className="mx-auto max-w-[720px] px-s4 pt-s7"><Skeleton kind="form" /></div>;
   if (o === null) return <div className="mx-auto max-w-[720px] px-s4 pt-s7"><EmptyState title="We can’t find that order." action={<Link href="/portal/signups" className="tx-btn tx-btn--secondary">My sign-ups</Link>}>Check the newest email we sent you.</EmptyState></div>;
 
   return (

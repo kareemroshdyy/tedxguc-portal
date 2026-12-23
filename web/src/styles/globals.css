@@ -210,3 +210,34 @@ input[type="datetime-local"]::-webkit-datetime-edit { overflow: hidden; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html, body { overflow-x: clip; max-width: 100%; }
 img, video, svg, canvas, iframe { max-width: 100%; }
+
+/* Loading placeholders, shaped like the content (ui.tsx, Skeleton). */
+.tx-skel { display: block; position: relative; overflow: hidden; max-width: 100%; }
+.tx-skel::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ink) 9%, transparent), transparent); animation: sk-sweep 1.5s ease-in-out infinite; }
+@keyframes sk-sweep { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .tx-skel::after { animation: none; } }
+.sk { display: grid; gap: 10px; width: 100%; }
+.sk .tx-skel { border-radius: 6px; }
+.sk-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; }
+.sk .sk-dot { width: 34px; height: 34px; border-radius: 50%; flex: none; }
+.sk-lines { flex: 1; min-width: 0; display: grid; gap: 8px; }
+.sk-card { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; align-content: start; }
+.sk--cards { grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 14px; }
+.sk-tr { display: grid; grid-template-columns: 2fr 1fr 1.4fr 0.8fr; gap: 16px; padding: 10px 4px; border-bottom: 1px solid var(--line); }
+.sk--form { gap: 18px; max-width: 640px; }
+.sk--board { grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 14px; align-items: start; } .sk-col { display: grid; gap: 10px; }
+.sk--calendar { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; } .sk-day { display: grid; align-content: start; gap: 6px; min-height: 76px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+.sk--mail { grid-template-columns: 200px minmax(0, 340px) minmax(0, 1fr); gap: 0; min-height: 420px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.sk-pane { display: grid; gap: 10px; align-content: start; padding: 14px; border-right: 1px solid var(--line); } .sk-pane .sk-row { border: 0; padding: 6px 0; }
+@media (max-width: 1023px) { .sk--mail { grid-template-columns: 1fr; } .sk-pane--side, .sk-pane--read { display: none; } .sk-pane { border: 0; } }
+
+/* Pages of a long list (Paged.tsx). */
+.pager { display: flex; align-items: center; justify-content: flex-end; gap: 4px; min-height: 40px; font-size: 13px; color: var(--ink-2); }
+.pager-top { scroll-margin-top: 80px; }
+.pager__size { display: inline-flex; align-items: center; gap: 8px; margin-right: auto; color: var(--ink-3); }
+.pager__size select { height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink); }
+.pager__size option { background: var(--bg); }
+.pager__range { margin-right: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pager button { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer; }
+.pager button:hover:not(:disabled) { background: var(--surface-3); } .pager button:disabled { opacity: .3; cursor: default; }
+.pager--compact { padding: 0 10px; border-bottom: 1px solid var(--line); font-size: 12px; } .mail__list .pager-top { flex: none; }

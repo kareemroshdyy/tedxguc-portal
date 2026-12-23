@@ -112,7 +112,7 @@ export default function PartnershipsPage() {
           </span>
         </div>
 
-        {rows === null ? <Skeleton h={220} /> : !shown.length ? (
+        {rows === null ? <Skeleton kind="table" /> : !shown.length ? (
           <EmptyState title={rows.length ? 'No one matches.' : 'No sponsors yet.'}>{rows.length ? 'Try another search or filter.' : 'Add the first sponsor you’re talking to.'}</EmptyState>
         ) : (
           <>

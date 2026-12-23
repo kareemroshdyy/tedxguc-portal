@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePortal } from '@/components/portal/PortalContext';
 import { useToast } from '@/components/Toast';
 import { Button, Chip, EmptyState, Modal, Select, Skeleton, TextArea, TextInput } from '@/components/ui';
+import { Paged } from '@/components/Paged';
 import { api } from '@/lib/api';
 import { orientationApi, type OrientationDay, type OrientationSignup } from '@/lib/api/orientation';
 import { recruitmentApi } from '@/lib/api/phase2b';
@@ -52,7 +53,7 @@ export function OrientationTab() {
   }, [rows, dayFilter, teamFilter, q]);
   const byTeam = useMemo(() => teams.map((t) => ({ t, n: rows.filter((r) => r.team_ids.includes(t.id)).length })).filter((x) => x.n), [rows, teams]);
 
-  if (cycles === null) return <Skeleton h={160} />;
+  if (cycles === null) return <Skeleton kind="table" />;
   if (!cycles.length) return <EmptyState title="No associates round yet.">{chair ? 'Create the round in “Rounds” first (its open date can be after orientation), then add the orientation days here.' : 'The Chairman sets up orientation with the next round.'}</EmptyState>;
 
   const removeDay = async (d: OrientationDay) => {
@@ -93,7 +94,7 @@ export function OrientationTab() {
       {reminding && <ReminderDialog day={reminding} count={rows.filter((r) => r.day_id === reminding.id).length} onClose={() => setReminding(null)} onSent={() => { setReminding(null); load(); }} />}
       <section className="grid gap-s3">
         <h2 className="h4 uppercase">Days</h2>
-        {days === null ? <Skeleton h={80} /> : days.length === 0 ? <p className="text-ink-2">No days yet.{chair ? ' Orientation usually runs on two days; add both.' : ''}</p> : (
+        {days === null ? <Skeleton kind="rows" n={2} /> : days.length === 0 ? <p className="text-ink-2">No days yet.{chair ? ' Orientation usually runs on two days; add both.' : ''}</p> : (
           <ul className="grid gap-s2 sm:grid-cols-2">
             {days.map((d) => {
               const n = rows.filter((r) => r.day_id === d.id).length;
@@ -125,10 +126,10 @@ export function OrientationTab() {
         </div>
         {!!byTeam.length && <div className="flex flex-wrap gap-s2">{byTeam.map(({ t, n }) => <button key={t.id} type="button" className="bg-transparent border-0 p-0 cursor-pointer" onClick={() => setTeamFilter(teamFilter === t.id ? '' : t.id)} aria-pressed={teamFilter === t.id}><Chip kind={teamFilter === t.id ? 'ok' : 'soft'}>{t.name} · {n}</Chip></button>)}</div>}
         {!shown.length ? <p className="text-ink-2">{rows.length ? 'No one matches.' : 'Nobody yet.'}</p> : (
-          <div className="overflow-x-auto">
+          <Paged list={shown} resetKey={`${cycleId}|${q}|${dayFilter}|${teamFilter}`}>{(items) => <div className="overflow-x-auto">
             <table className="tx-table w-full">
               <thead><tr><th>Name</th><th>GUC ID</th><th>Email</th><th>Major</th><th>Day</th><th>Interested in</th><th>Came</th></tr></thead>
-              <tbody>{shown.map((r) => (
+              <tbody>{items.map((r) => (
                 <tr key={r.id}>
                   <td className="font-semibold">{r.name}</td><td>{r.guc_id}</td><td className="text-body-sm">{r.email}</td><td className="text-body-sm">{r.major ?? '—'}</td>
                   <td>{fmtDate(days?.find((d) => d.id === r.day_id)?.starts_at ?? '')}</td>
@@ -137,7 +138,7 @@ export function OrientationTab() {
                 </tr>
               ))}</tbody>
             </table>
-          </div>
+          </div>}</Paged>
         )}
       </section>
       {adding && <DayModal cycleId={cycleId} onClose={() => setAdding(false)} onSaved={() => { setAdding(false); load(); }} />}

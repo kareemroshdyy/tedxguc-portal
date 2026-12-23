@@ -9,6 +9,7 @@ import { downloadCsv } from '@/components/portal/FinanceBits';
 import { usePortal } from '@/components/portal/PortalContext';
 import { useToast } from '@/components/Toast';
 import { Button, Check2, Chip, EmptyState, Modal, Segmented, Select, Skeleton, TextArea, TextInput } from '@/components/ui';
+import { Paged } from '@/components/Paged';
 import {
   isOpen, STANDARD_QUESTIONS, talksApi,
   type CallQuestion, type SpeakerCall, type SpeakerSource, type TalkContact, type TalkEvent, type TalkSpeaker, GENRES } from '@/lib/api/talks';
@@ -86,13 +87,13 @@ function SpeakersTab() {
         </Select></div>
         {!!shown.length && <Button variant="secondary" small onClick={exportCsv}><Download size={16} aria-hidden="true" />CSV</Button>}
       </div>
-      {rows === null ? <Skeleton h={220} /> : !shown.length ? (
+      {rows === null ? <Skeleton kind="rows" /> : !shown.length ? (
         <EmptyState title={list.length ? 'No one matches.' : view === 'screening' ? 'No one to screen.' : 'The database is empty.'}>
           {list.length ? 'Try another search or genre.' : view === 'screening' ? 'Applications from your call for speakers land here.' : 'Move people over from Screening, or add a speaker you found.'}
         </EmptyState>
       ) : (
-        <ul className="grid gap-s2">
-          {shown.map((r) => (
+        <Paged list={shown} resetKey={`${view}|${q}|${genre}`}>{(items) => <ul className="grid gap-s2">
+          {items.map((r) => (
             <li key={r.id} className="tx-card grid gap-s3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center" style={{ padding: '14px 16px' }}>
               <button type="button" className="text-left grid gap-s2 cursor-pointer bg-transparent border-0 p-0 min-w-0" onClick={() => setEditing(r)}>
                 <span className="flex flex-wrap items-center gap-s2"><span className="font-semibold">{r.name}</span>{genresOf(r.field).map((g) => <Chip key={g} kind="soft">{g}</Chip>)}</span>
@@ -107,7 +108,7 @@ function SpeakersTab() {
               </span>
             </li>
           ))}
-        </ul>
+        </ul>}</Paged>
       )}
       {editing && <SpeakerModal row={editing === 'new' ? null : editing} calls={calls ?? []} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
     </div>
@@ -192,7 +193,7 @@ function CallsTab() {
     <div className="grid gap-s4">
       <div className="flex flex-wrap gap-s3"><Button onClick={() => setEditing('new')}><Plus aria-hidden="true" />New call</Button><Button variant="secondary" onClick={copy}><Copy size={16} aria-hidden="true" />Copy apply link</Button></div>
       <p className="text-caption text-ink-3 -mt-s2">A call shows on the site (an “Apply to speak” page and a homepage notice) only while it’s <b>visible</b> and between its open and close dates. Every applicant answers: what their idea is about, why they’re applying, what they know about TEDx, and a Google Drive link to a video describing their idea.</p>
-      {rows === null ? <Skeleton h={160} /> : !rows.length ? <EmptyState title="No calls yet.">Create one to collect speaker applications from the site.</EmptyState> : (
+      {rows === null ? <Skeleton kind="rows" n={4} /> : !rows.length ? <EmptyState title="No calls yet.">Create one to collect speaker applications from the site.</EmptyState> : (
         <ul className="grid gap-s2">
           {rows.map((c) => (
             <li key={c.id} className="tx-card grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] gap-s3 items-center" style={{ padding: '14px 16px' }}>
@@ -270,7 +271,7 @@ function EventsTab() {
     <div className="grid gap-s4">
       <Button className="justify-self-start" onClick={() => setEditing('new')}><Plus aria-hidden="true" />Add event</Button>
       <p className="text-caption text-ink-3 -mt-s2">Other events, conferences and venues: where you scout speakers, where your speakers could speak, and who to talk to there.</p>
-      {rows === null ? <Skeleton h={160} /> : !rows.length ? <EmptyState title="No events yet." /> : (
+      {rows === null ? <Skeleton kind="rows" n={4} /> : !rows.length ? <EmptyState title="No events yet." /> : (
         <ul className="grid gap-s2">{rows.map((r) => (
           <li key={r.id}><button type="button" className="tx-card w-full text-left grid gap-s1 cursor-pointer" style={{ padding: '14px 16px' }} onClick={() => setEditing(r)}>
             <span className="flex flex-wrap items-center justify-between gap-s2"><span className="font-semibold">{r.name}</span><Chip kind={r.status === 'confirmed' || r.status === 'done' ? 'ok' : r.status === 'declined' ? 'void' : 'soft'}>{EVENT_STATUS[r.status]}</Chip></span>
@@ -292,7 +293,7 @@ function ContactsTab() {
   return (
     <div className="grid gap-s4">
       <div className="flex flex-wrap items-end gap-s3"><Button onClick={() => setEditing('new')}><Plus aria-hidden="true" />Add contact</Button><div className="min-w-[220px] max-w-[320px] flex-1"><TextInput label="Search" value={q} onChange={(e) => setQ(e.target.value)} /></div></div>
-      {rows === null ? <Skeleton h={160} /> : !shown.length ? <EmptyState title={rows.length ? 'No contacts match.' : 'No contacts yet.'}>Coaches, organizers, agencies, past speakers: everyone the Talks team works with.</EmptyState> : (
+      {rows === null ? <Skeleton kind="rows" n={4} /> : !shown.length ? <EmptyState title={rows.length ? 'No contacts match.' : 'No contacts yet.'}>Coaches, organizers, agencies, past speakers: everyone the Talks team works with.</EmptyState> : (
         <ul className="grid gap-s2 sm:grid-cols-2">{shown.map((r) => (
           <li key={r.id}><button type="button" className="tx-card w-full text-left grid gap-s1 cursor-pointer h-full" style={{ padding: '14px 16px' }} onClick={() => setEditing(r)}>
             <span className="font-semibold">{r.name}</span>

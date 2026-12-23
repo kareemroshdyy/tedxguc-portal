@@ -9,6 +9,7 @@ import { usePortal } from '@/components/portal/PortalContext';
 import { MailComposer, type Draft } from '@/components/portal/MailComposer';
 import { useToast } from '@/components/Toast';
 import { Button, EmptyState, Skeleton } from '@/components/ui';
+import { Paged } from '@/components/Paged';
 import { adminApi, type Inquiry } from '@/lib/api/admin';
 import { mailApi, type MailMessage } from '@/lib/api/mail';
 import { fmtDateTime } from '@/lib/format';
@@ -62,7 +63,7 @@ export default function MailPage() {
   const open = items.find((i) => i.id === openId) ?? null;
 
   if (!canOpenInbox(me)) return <EmptyState title="Not your inbox">Partner leads go to Operations and Partnerships; contact messages go to the Chairman and Curators.</EmptyState>;
-  if (!inquiries) return <Skeleton h={420} />;
+  if (!inquiries) return <Skeleton kind="mail" />;
 
   const counts = { inbox: inquiries.filter((r) => r.status === 'new').length, replies: replies.filter((r) => !r.read_at).length };
   const folders: { id: Folder; label: string; icon: React.ReactNode; count?: number; show: boolean }[] = [
@@ -115,8 +116,8 @@ export default function MailPage() {
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" aria-label="Search this folder" />
         </div>
         {!items.length ? <p className="mail__empty">{q ? 'Nothing matches.' : folder === 'inbox' ? 'All caught up.' : folder === 'replies' ? 'Replies to your emails land here.' : folder === 'sent' ? 'Emails you send from the portal show here.' : 'Nothing handled yet.'}</p> : (
-          <ul>
-            {items.map((i) => (
+          <Paged list={items} resetKey={`${folder}|${q}`} compact>{(page) => <ul>
+            {page.map((i) => (
               <li key={i.id}>
                 <button type="button" className={`mail__item ${openId === i.id ? 'is-open' : ''} ${i.unread ? 'is-unread' : ''}`} onClick={() => select(i)}>
                   <span className="mail__avatar" aria-hidden="true">{initials(i.who.replace(/^To: /, ''))}</span>
@@ -128,7 +129,7 @@ export default function MailPage() {
                 </button>
               </li>
             ))}
-          </ul>
+          </ul>}</Paged>
         )}
       </section>
 

@@ -105,7 +105,7 @@ export function CalendarView({ load, teams = [], divisions = [], canDelete, onDe
       </div>
 
       {loadError && <DataNotice message={loadError} retry={fetchItems} />}
-      {items === null && !loadError && <Skeleton h={view === 'list' ? 240 : 480} />}
+      {items === null && !loadError && <Skeleton kind={view === 'list' ? 'rows' : 'calendar'} />}
 
       {items && view === 'month' && (
         <div>

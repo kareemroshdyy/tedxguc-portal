@@ -61,7 +61,7 @@ export function ReportsTab() {
   // Balance at the end of a year: everything up to 31 Dec.
   const closing = (y: string) => live.filter((t) => t.occurred_on <= `${y}-12-31`).reduce((s, t) => s + (t.direction === 'in' ? t.amount_net : -t.amount_net), 0);
 
-  if (all === null) return <Skeleton h={300} />;
+  if (all === null) return <Skeleton kind="cards" />;
   if (!years.length) return <EmptyState title="Nothing to report yet">Reports fill in as money is recorded.</EmptyState>;
 
   const A = byYear.get(year) ?? zero();

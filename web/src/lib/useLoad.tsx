@@ -27,7 +27,7 @@ export function PageLoading() {
     <div className="mx-auto max-w-[1200px] px-s4 md:px-s6 pt-s8 grid gap-s4" aria-busy="true">
       <Skeleton h={28} w={160} />
       <Skeleton h={64} w="70%" />
-      <Skeleton h={240} />
+      <Skeleton kind="cards" n={3} />
     </div>
   );
 }

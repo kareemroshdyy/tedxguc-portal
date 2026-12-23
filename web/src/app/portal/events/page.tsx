@@ -52,7 +52,7 @@ export default function PortalEvents() {
       <PageTitle label="Events" count={upcoming.length} title="Events">
         {manage && <Button onClick={() => setCreating(true)}><Plus aria-hidden="true" />New event</Button>}
       </PageTitle>
-      {events === null && <Skeleton h={240} />}
+      {events === null && <Skeleton kind="rows" />}
       {events?.length === 0 && <EmptyState title="No events yet.">{manage ? 'Create the first one; it stays a draft until you publish it.' : 'Events show up here once Operations creates them.'}</EmptyState>}
       {upcoming.length > 0 && <><div className="tx-label mb-s2">Upcoming</div><ul className="grid gap-s2 mb-s6">{upcoming.map(row)}</ul></>}
       {past.length > 0 && <><div className="tx-label mb-s2">Past</div><ul className="grid gap-s2">{past.map(row)}</ul></>}

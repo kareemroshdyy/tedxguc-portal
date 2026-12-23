@@ -10,6 +10,7 @@ import { PhotoPicker } from '@/components/portal/PhotoPicker';
 import { usePortal } from '@/components/portal/PortalContext';
 import { useToast } from '@/components/Toast';
 import { Button, Check2, Chip, EmptyState, Modal, Segmented, Select, Skeleton, TextArea, TextInput } from '@/components/ui';
+import { Paged } from '@/components/Paged';
 import { CardPair, CardState, cardUrl, PerkList, ShowCard } from '@/components/XAccess';
 import { cairoToday, xaccessApi, type XCard, type XPartner, type XPartnerInput, type XUsage } from '@/lib/api/xaccess';
 import { fmtDate, fmtRelative } from '@/lib/format';
@@ -46,7 +47,7 @@ function MyCard() {
   const [card, setCard] = useState<XCard | null | undefined>(undefined);
   const [show, setShow] = useState(false);
   useEffect(() => { xaccessApi.myCard().then(setCard).catch(() => setCard(null)); }, []);
-  if (card === undefined) return <Skeleton h={240} />;
+  if (card === undefined) return <Skeleton kind="rows" n={4} />;
   if (!card) return <EmptyState title="No card yet">Partnerships issues X Access cards. Ask your Partnerships team for one.</EmptyState>;
   const info = { ...card, status: stateOf(card) };
   return (
@@ -62,7 +63,7 @@ function MyCard() {
 function Perks() {
   const [perks, setPerks] = useState<XPartner[] | null>(null);
   useEffect(() => { xaccessApi.listPerks().then(setPerks).catch(() => setPerks([])); }, []);
-  if (!perks) return <Skeleton h={240} />;
+  if (!perks) return <Skeleton kind="rows" n={4} />;
   if (!perks.length) return <EmptyState title="No perks yet">Partner discounts show up here.</EmptyState>;
   return <PerkList perks={perks} />;
 }
@@ -101,9 +102,9 @@ function Cards() {
         <TextInput label="Find a card" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, number or email" style={{ paddingLeft: 44 }} />
         <Search size={18} className="absolute left-s4 bottom-[17px] text-ink-3" aria-hidden="true" />
       </div>
-      {cards === null ? <Skeleton h={240} /> : shown.length === 0 ? <EmptyState title="No cards yet">Issue cards one by one, or give every member a card at once.</EmptyState> : (
-        <ul className="grid gap-s2">
-          {shown.map((c) => {
+      {cards === null ? <Skeleton kind="rows" n={4} /> : shown.length === 0 ? <EmptyState title="No cards yet">Issue cards one by one, or give every member a card at once.</EmptyState> : (
+        <Paged list={shown} resetKey={q}>{(items) => <ul className="grid gap-s2">
+          {items.map((c) => {
             const st = stateOf(c);
             return (
               <li key={c.id} className="tx-card grid gap-s2">
@@ -126,7 +127,7 @@ function Cards() {
               </li>
             );
           })}
-        </ul>
+        </ul>}</Paged>
       )}
       {issuing && <IssueModal onClose={() => setIssuing(false)} onDone={() => { setIssuing(false); load(); }} />}
       <Modal open={bulk} onClose={() => setBulk(false)} title={`Cards for ${without} members?`}
@@ -201,7 +202,7 @@ function Partners() {
   return (
     <div className="grid gap-s4">
       {manage && <Button className="justify-self-start" onClick={() => setEdit(blank())}><Plus aria-hidden="true" />Add a partner</Button>}
-      {list === null ? <Skeleton h={200} /> : list.length === 0 ? <EmptyState title="No partners yet">Add each partner and the discount they give X Access holders.</EmptyState> : (
+      {list === null ? <Skeleton kind="rows" n={4} /> : list.length === 0 ? <EmptyState title="No partners yet">Add each partner and the discount they give X Access holders.</EmptyState> : (
         <ul className="grid gap-s2 md:grid-cols-2">
           {list.map((p) => (
             <li key={p.id} className="tx-card grid gap-s2 content-start">
@@ -291,7 +292,7 @@ function Usage() {
     xaccessApi.usage().then(setRows).catch(() => setRows([]));
     xaccessApi.listPartners().then(setPartners).catch(() => {});
   }, []);
-  if (!rows) return <Skeleton h={200} />;
+  if (!rows) return <Skeleton kind="rows" n={4} />;
   const name = (id: string) => partners.find((p) => p.id === id)?.name ?? 'Partner';
   const list = [...rows].sort((a, b) => b.uses - a.uses || b.clicks - a.clicks);
   if (!list.length) return <EmptyState title="No uses logged yet">Uses appear when partners enter their PIN on the verify page.</EmptyState>;

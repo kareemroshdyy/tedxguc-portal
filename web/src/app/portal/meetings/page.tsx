@@ -37,7 +37,7 @@ export default function MeetingsPage() {
       <div className="mb-s5 w-full sm:w-[320px]">
         <Segmented label="Which meetings" value={when} onChange={setWhen} options={[{ value: 'upcoming', label: `Coming up ${upcoming.length}` }, { value: 'past', label: 'Past' }]} />
       </div>
-      {meetings === null ? <Skeleton h={240} /> : shown.length === 0 ? (
+      {meetings === null ? <Skeleton kind="rows" /> : shown.length === 0 ? (
         <EmptyState title={when === 'upcoming' ? 'No meetings coming up' : 'No past meetings'}>
           {canSchedule ? 'Schedule one; everyone invited sees it here and on their calendar.' : 'Meetings for your team and the club show up here.'}
         </EmptyState>

@@ -29,7 +29,7 @@ export function PositionsTab() {
       <div className="w-full sm:w-[320px]">
         <Select label="Round" value={cycleId} onChange={(e) => setCycleId(e.target.value)}>{cycles.map((c) => <option key={c.id} value={c.id}>{c.name}{c.kind === 'board' ? ' (board)' : ''}</option>)}</Select>
       </div>
-      {positions === null ? <Skeleton h={200} /> : myTeams.length === 0 ? <EmptyState title="No teams to manage." /> : (
+      {positions === null ? <Skeleton kind="rows" /> : myTeams.length === 0 ? <EmptyState title="No teams to manage." /> : (
         <ul className="grid gap-s2 md:grid-cols-2">
           {myTeams.map((t) => {
             const p = positions.find((x) => x.cycle_id === cycleId && x.team_id === t.id) ?? null;

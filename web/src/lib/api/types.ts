@@ -146,7 +146,7 @@ export interface Api {
   deleteAnnouncement(id: string): Promise<void>;
   announcementConfirmations(id: string): Promise<{ user_id: string; name: string; read_at: string | null }[]>;
   confirmRead(id: string): Promise<void>;
-  listNotifications(): Promise<Notification[]>;
+  listNotifications(limit?: number): Promise<Notification[]>;
   markNotificationsRead(): Promise<void>;
 
   // ----- Events admin & door -----
