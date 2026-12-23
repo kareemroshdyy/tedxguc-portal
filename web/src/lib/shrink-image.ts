@@ -1,6 +1,7 @@
 // Shrinks a photo in the browser before it's uploaded, so the public site never
 // serves giant camera files (a 6000px cover froze scrolling for a second).
-// PNGs keep their transparency (logos); everything else becomes a JPEG.
+// PNGs keep their transparency (logos); photos become WebP, about a third smaller
+// than JPEG, or JPEG in browsers that cannot write WebP (older Safari).
 // GIFs and SVGs are left alone. Never throws: on any problem it returns the original.
 export async function shrinkImage(file: File, maxSide = 1600, quality = 0.82): Promise<File> {
   if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
@@ -16,10 +17,13 @@ export async function shrinkImage(file: File, maxSide = 1600, quality = 0.82): P
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(bitmap, 0, 0, w, h);
     bitmap.close();
-    const type = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
-    const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, type, quality));
+    const encode = (t: string) => new Promise<Blob | null>((res) => canvas.toBlob(res, t, quality));
+    let type = file.type === 'image/png' ? 'image/png' : 'image/webp';
+    let blob = await encode(type);
+    // A browser that cannot write WebP silently hands back a PNG instead.
+    if (type === 'image/webp' && blob?.type !== type) { type = 'image/jpeg'; blob = await encode(type); }
     if (!blob || blob.size >= file.size) return file;
-    const name = file.name.replace(/\.\w+$/, type === 'image/png' ? '.png' : '.jpg');
+    const name = file.name.replace(/\.\w+$/, `.${type.split('/')[1].replace('jpeg', 'jpg')}`);
     return new File([blob], name, { type, lastModified: Date.now() });
   } catch {
     return file;

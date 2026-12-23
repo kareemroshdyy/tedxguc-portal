@@ -31,7 +31,7 @@ export function Avatar({ name, small = false, photo, size }: { name: string; sma
   const style = size ? { width: size, height: size, minWidth: size } : undefined;
   if (photo) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={photo} alt="" title={name} aria-hidden="true" className={`tx-av ${small ? 'tx-av--sm' : ''} object-cover`} style={{ ...style, padding: 0 }} />;
+    return <img loading="lazy" decoding="async" src={photo} alt="" title={name} aria-hidden="true" className={`tx-av ${small ? 'tx-av--sm' : ''} object-cover`} style={{ ...style, padding: 0 }} />;
   }
   return <span className={`tx-av ${small ? 'tx-av--sm' : ''}`} title={name} aria-hidden="true" style={style}>{initials(name)}</span>;
 }

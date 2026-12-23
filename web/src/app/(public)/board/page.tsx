@@ -146,7 +146,7 @@ function Intro({ people, at, onMove, onClose }: { people: Person[]; at: number; 
       <button type="button" className="tx-iconbtn board-intro__close" onClick={onClose} aria-label="Close"><X aria-hidden="true" /></button>
       <div key={at} className="board-intro__body">
         <div className="board-intro__photo">
-          {p.photo_url ? <img src={p.photo_url} alt="" /> : <span className="board-intro__initials" aria-hidden="true">{p.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('')}</span>}
+          {p.photo_url ? <img loading="lazy" decoding="async" src={p.photo_url} alt="" /> : <span className="board-intro__initials" aria-hidden="true">{p.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('')}</span>}
         </div>
         <div className="board-intro__text">
           <div className="tx-label">{roleTitle[p.role]}{p.unit ? ` · ${p.unit}` : ''}</div>

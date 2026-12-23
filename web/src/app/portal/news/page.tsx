@@ -78,7 +78,7 @@ export default function NewsPage() {
               {!announcementLive(a) && <Chip kind="soft">{a.publish_at && Date.parse(a.publish_at) > Date.now() ? 'Scheduled' : 'Expired'}</Chip>}
               {(a.publish_at || a.expires_at) && <p className="text-caption text-ink-3">{a.publish_at ? 'Publishes ' + fmtDateTime(a.publish_at) : ''}{a.expires_at ? ' / Expires ' + fmtDateTime(a.expires_at) : ''}</p>}
               <h2 className="h4">{a.title}</h2>
-              {a.image_url && <img src={a.image_url} alt="" className="w-full max-h-[360px] object-cover" />} {/* eslint-disable-line @next/next/no-img-element */}
+              {a.image_url && <img loading="lazy" decoding="async" src={a.image_url} alt="" className="w-full max-h-[360px] object-cover" />} {/* eslint-disable-line @next/next/no-img-element */}
               <p className="text-ink-2 whitespace-pre-line">{a.body}</p>
               {a.needs_confirmation && (a.author_id === me.id || me.role === 'chairman') && <Button small variant="secondary" className="justify-self-start" onClick={() => setTracking(a)}>View read confirmations</Button>}
               {a.needs_confirmation && announcementLive(a) && (

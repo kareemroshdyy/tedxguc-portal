@@ -181,7 +181,7 @@ function FieldInput({ f, v, onChange, folder }: { f: Field; v: unknown; onChange
     const list = f.type === 'photo' ? (v ? [v as string] : []) : ((v as string[]) ?? []);
     const max = f.type === 'photo' ? 1 : f.max ?? 4;
     return <div className="grid gap-s2"><span className="tx-label">{f.label}</span>
-      <div className="rp-photos">{list.map((src, i) => <span key={i}><img src={src} alt="" /><button type="button" aria-label="Remove photo" onClick={() => onChange(f.type === 'photo' ? '' : list.filter((_, j) => j !== i))}><X size={13} /></button></span>)}
+      <div className="rp-photos">{list.map((src, i) => <span key={i}><img loading="lazy" decoding="async" src={src} alt="" /><button type="button" aria-label="Remove photo" onClick={() => onChange(f.type === 'photo' ? '' : list.filter((_, j) => j !== i))}><X size={13} /></button></span>)}
         {list.length < max && <label className="rp-photos__add">{up ? 'Uploading…' : <><ImagePlus size={18} aria-hidden="true" />Add</>}<input type="file" accept="image/*" hidden onChange={(e) => upload(e.target.files?.[0], (url) => onChange(f.type === 'photo' ? url : [...list, url]))} /></label>}
       </div></div>;
   }

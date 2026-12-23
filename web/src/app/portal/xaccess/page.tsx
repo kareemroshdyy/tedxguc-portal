@@ -206,7 +206,7 @@ function Partners() {
           {list.map((p) => (
             <li key={p.id} className="tx-card grid gap-s2 content-start">
               <div className="flex items-start justify-between gap-s2">
-                {p.logo_url && <img src={assetUrl(p.logo_url)} alt="" className="w-[72px] h-[44px] object-contain shrink-0 bg-white rounded" />}
+                {p.logo_url && <img loading="lazy" decoding="async" src={assetUrl(p.logo_url)} alt="" className="w-[72px] h-[44px] object-contain shrink-0 bg-white rounded" />}
                 <span className="grid min-w-0"><span className="font-semibold">{p.name}</span><span className="text-body-sm text-ink-2">{p.perk}</span></span>
                 <span className="flex flex-wrap gap-s1 justify-end">
                   {!p.is_active ? <Chip kind="void">Hidden</Chip> : p.expires_on && p.expires_on < cairoToday() ? <Chip kind="pending">Expired</Chip> : <Chip kind="ok">Live</Chip>}

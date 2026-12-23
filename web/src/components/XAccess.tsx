@@ -85,7 +85,7 @@ export function PerkList({ perks }: { perks: XPartner[] }) {
           <div className="flex items-center gap-s3 min-w-0">
             <span className="tx-sponsor__logo shrink-0" style={{ height: 44, minWidth: 72 }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {p.logo_url ? <img src={assetUrl(p.logo_url)} alt="" style={{ maxHeight: 36, maxWidth: 96, objectFit: 'contain' }} /> : p.name.slice(0, 10).toUpperCase()}
+              {p.logo_url ? <img loading="lazy" decoding="async" src={assetUrl(p.logo_url)} alt="" style={{ maxHeight: 36, maxWidth: 96, objectFit: 'contain' }} /> : p.name.slice(0, 10).toUpperCase()}
             </span>
             <span className="font-semibold min-w-0 truncate">{p.name}</span>
           </div>
